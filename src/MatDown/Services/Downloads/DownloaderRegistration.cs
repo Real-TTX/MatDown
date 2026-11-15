@@ -1,5 +1,9 @@
 using System.Net;
+using MatDown.Services.Downloads.AnnasArchive;
+using MatDown.Services.Downloads.Http;
+using MatDown.Services.Downloads.InternetArchive;
 using MatDown.Services.Downloads.Usenet;
+using MatDown.Services.Downloads.YouTube;
 
 namespace MatDown.Services.Downloads;
 
@@ -26,6 +30,10 @@ public static class DownloaderRegistration
             });
 
         services.AddSingleton<IDownloader, UsenetDownloader>();
+        services.AddSingleton<IDownloader, HttpDownloader>();
+        services.AddSingleton<IDownloader, InternetArchiveDownloader>();
+        services.AddSingleton<IDownloader, AnnasArchiveDownloader>();
+        services.AddSingleton<IDownloader, YtDlpDownloader>();
         return services;
     }
 }
