@@ -325,3 +325,5 @@ button.mat-nav__item--primary:active { background: var(--mat-accent-active); }
 .md-cover__img--side { aspect-ratio: auto; max-height: 320px; object-fit: contain; border-radius: var(--mat-radius) var(--mat-radius) 0 0; box-shadow: none; }
 .md-cover__title { font-weight: 560; overflow-wrap: anywhere; }
 .md-cover__state { position: absolute; top: var(--mat-space-2); left: var(--mat-space-2); }
+/* the state on a cover stays readable on any picture */
+.md-cover__state { background: var(--mat-surface); box-shadow: var(--mat-shadow-1); }

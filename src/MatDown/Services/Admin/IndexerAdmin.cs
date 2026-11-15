@@ -161,7 +161,8 @@ public static class IndexerAdmin
         IndexerTest result;
         try
         {
-            result = await SearchService.TestAsync(search, probe, key, ct);
+            var domain = await db.SystemSettings.AsNoTracking().Where(s => s.Id == 1).Select(s => s.AnnasArchiveDomain).FirstOrDefaultAsync(ct);
+            result = await SearchService.TestAsync(search, probe, key, ct, domain);
         }
         catch (IndexerException ex)
         {

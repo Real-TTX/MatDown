@@ -4,14 +4,14 @@
 
 # MatDown
 
-**Your files in the browser – drives, sharing, versions, WebDAV.**
+**A downloader with a library – Usenet, Anna's Archive, archive.org, YouTube.**
 
-A self-hosted drive like the cloud drives people know: My Drive for everyone, shared drives for teams, sharing with people and through links,
-the storage locations of a NAS, and office files that open in MatOffice. One container plus PostgreSQL.
+One app instead of Sonarr, Radarr, Readarr, Prowlarr and SABnzbd side by side: a queue like SABnzbd, the search over all your indexers like Prowlarr with release
+ranking, a library that searches by itself, subscriptions to channels, naming schemes and your NAS as storage. One container plus PostgreSQL.
 
 </div>
 
-![My Drive: folders and files, shared ones marked, the shared drives and the storage locations in the menu](docs/images/drive.png)
+![The queue: two downloads running under a speed limit, the state of the queue above, the actions below](docs/images/queue.png)
 
 ---
 
@@ -19,24 +19,23 @@ the storage locations of a NAS, and office files that open in MatOffice. One con
 
 | Area | What you get |
 |---|---|
-| **My Drive** | Folders and files of every person; upload (also drag & drop and whole folders, large files in pieces), download, zip and unzip, preview, a text editor, move, copy, rename |
-| **Shared drives** | Drives of a team with members as Viewer, Editor or Manager; the files belong to the drive, not to a person |
-| **Sharing** | With people (viewer or editor) and through links: a password, an expiry date, and folder links that others can upload into |
-| **Versions** | Every upload of a file with the same name and every save keeps the old state; restore or download a version (kept for the days the administrator sets) |
-| **Find** | Recent, starred, shared with me, search by name and by the text of text files, the trash (kept for the days the administrator sets) |
-| **Storage locations** | The folders of a NAS next to the drives, like MatFile: local folders of the container, SMB, SFTP, FTP and WebDAV; administrators add them and say who may read or write |
-| **WebDAV** | Every drive as a network drive at `/dav/` – for the Explorer, the Finder and sync programs – signed in with an app password |
-| **MatOffice** | Word, Excel and PowerPoint files (and the MatOffice formats) open in MatOffice, its own container; saving makes a new version in MatDown |
-| **Administration** | People and their quota, the activity log, storage, integrations, system |
+| **Downloads** | One queue for every source: **Usenet** (NZB links and files; news servers with connections, priorities and retention, backup servers for missing articles, par2 repair, unrar/7-Zip unpacking with passwords), **Anna's Archive** (by MD5; the fast downloads of a member key, else the mirrors), the **Internet Archive** (all original files of an item), **YouTube** and every site of yt-dlp (videos, playlists, channels, subtitles), and plain **http** addresses. The kind is recognised by itself |
+| **Queue** | Async downloads with live progress, priorities (Low … Force), order, pause and resume, pause the whole queue for a while, a speed limit (and a second limit for a time window of the day), parallel downloads, retries, resume after a restart |
+| **Search** | All indexers at once like Prowlarr: **Newznab** indexers, Anna's Archive, the Internet Archive, YouTube; every release parsed (resolution, source, codec, HDR, audio, group, languages, formats) and **ranked** by a quality profile and custom formats, with the reasons; grab into a category |
+| **Library** | Wanted books, movies, series, music … searched and grabbed by themselves; **subscriptions** to channels and playlists whose new videos come by themselves; books looked up in Open Library |
+| **Naming** | Naming schemes per category with tokens like `{Title}`, `{Year}`, `{Author}`, `{Quality}`, `{Channel}`, `{UploadDate:yyyy-MM-dd}` and a preview |
+| **Storages** | Finished downloads go to a folder of the server or a share of a NAS over **SMB**, SFTP, FTP or WebDAV; the storages can be browsed like a file explorer |
+| **Programs** | An **MCP server** for AI clients (`/mcp`), the **SABnzbd API** for Sonarr, Radarr, Readarr and Lidarr (`/sabnzbd/api`) and an API (`/api/v1`) – with API keys that only read or also change |
+| **Mat family** | Sign-in through MatIdentity, mail through MatSMTP (done or failed downloads), set up and watched by Mattiverse (MatPlatform 2.4) |
 
 English and German, light and dark, a phone layout, and an installable app (PWA); without a network the pages you opened can still be read.
 
 | | |
 |---|---|
-| ![A folder of photos in the picture view](docs/images/photos.png) | ![A shared drive of a team](docs/images/shared-drive.png) |
-| ![Sharing a file with people, and links](docs/images/sharing.png) | ![The versions of a file, the newest saved from MatOffice](docs/images/versions.png) |
+| ![The overview with the key figures, what runs and what finished](docs/images/dashboard.png) | ![The search over the indexers, every release with its score](docs/images/search.png) |
+| ![The library: wanted books and a subscription](docs/images/library.png) | ![The history with where every download went](docs/images/history.png) |
 
-<p align="center"><img src="docs/images/phone.png" width="300" alt="The photos on a phone in dark mode" /></p>
+<p align="center"><img src="docs/images/phone.png" width="300" alt="The queue on a phone" /></p>
 
 ## Quick start
 
@@ -48,7 +47,7 @@ services:
     image: ghcr.io/real-ttx/matdown:latest
     restart: unless-stopped
     ports:
-      - "4810:4810"
+      - "7671:7671"
     volumes:
       - web-data:/data
     depends_on:
@@ -75,111 +74,41 @@ volumes:
   db-data:
 ```
 
-Open **http://localhost:4810**; the first account that registers is the administrator. The files themselves are in the volume of `web`
-(`/data/files`), the database keeps the folders, names, versions and rights.
+`docker compose up -d`, open <http://localhost:7671> and register: the first account is the administrator. Then:
 
-| Tag | Built from |
+1. **Administration → Indexers**: a Newznab indexer (address and API key), Anna's Archive (optionally with a member key), the Internet Archive, YouTube.
+2. **Administration → Usenet servers**: your news servers (host, port, SSL, account, connections; priority 0 = primary, higher = backup).
+3. **Administration → Storages**: your NAS (SMB, SFTP, FTP, WebDAV) or a folder of the host mounted below `/storage` (e.g. `- /mnt/nas/media:/storage/media` under `volumes:` of `web`).
+4. **Administration → Categories**: which storage and folder a category goes to (movies, tv, books, audiobooks, music, youtube, software and misc are there already, with naming schemes and quality profiles).
+
+The image contains `par2`, `unrar`, `7-Zip`, `ffmpeg` and `yt-dlp` (a newer yt-dlp can be fetched under Administration → Downloader).
+
+## Programs
+
+| | |
 |---|---|
-| `ghcr.io/real-ttx/matdown:latest` | `main` (release) |
-| `ghcr.io/real-ttx/matdown:nightly` | `dev` (development) |
+| **Sonarr, Radarr, Readarr, Lidarr** | Add a download client **SABnzbd**: host and port of MatDown, URL base `sabnzbd`, an API key of MatDown (Settings → API keys, "may change things"), the category of MatDown |
+| **AI clients (MCP)** | `claude mcp add --transport http matdown http://<host>:7671/mcp --header "Authorization: Bearer md_…"` – tools for the state, the queue, the history, adding, pausing, the speed limit, the search with grab and the library; a read-only key sees only the tools that change nothing |
+| **API** | `GET /api/v1/status`, `/queue`, `/history`, `/search?q=`, `/library`, `/categories`; `POST /api/v1/downloads`, `/grab`, `/queue/pause`, `/queue/resume`, `/library`; `PUT /api/v1/queue/speed`; `DELETE /api/v1/downloads/{id}` – with `Authorization: Bearer`, `X-Api-Key` or `?apikey=` |
 
-## Office files with MatOffice
+## Versions and images
 
-MatOffice is the office suite of the family (Docs, Sheets, Slides, Base) and runs in its own container. MatDown uses it through the capability
-**`office.edit`** of the Mat app model (MatPlatform 2.2): MatOffice provides it, MatDown consumes it (optional). A connection is three values: the
-address of MatOffice for the browser, optionally its address for the server of MatDown (inside Docker), and a key that MatOffice made for MatDown.
-Connected means on; nothing else switches it.
+| Branch | Version | Image |
+|---|---|---|
+| `main` | `<major>.<minor>.<build>-<date>` (e.g. `0.1.12-20261115`) | `ghcr.io/real-ttx/matdown:latest`, `:release`, `:<version>` |
+| `dev` | `nightly-<build>-<date>` | `ghcr.io/real-ttx/matdown:nightly`, `:<version>` – `docker-compose.dev.yml` (with pgAdmin) |
+| local | `local-<date>` | `docker-compose.local.yml` builds it (with pgAdmin and Postgres on 7673): `./scripts/redeploy.ps1` |
 
-- **With Mattiverse** nothing is to do: it connects the two by itself and hands MatDown the variables `MAT_OFFICE_EDIT_URL`,
-  `MAT_OFFICE_EDIT_INTERNAL_URL` and `MAT_OFFICE_EDIT_KEY` (and `MAT_INTERNAL_URL`, where MatOffice reaches MatDown). *Administration → Connections*
-  shows the connection as *By the variables*.
-- **By hand**, without Mattiverse:
-  1. In **MatOffice**: *Connections → Connect an app by hand*, name *MatDown*. MatOffice shows the address and the key once.
-  2. In **MatDown**: *Administration → Connections → Opens office files with*: enter the address, the internal address (when both run in Docker,
-     e.g. `http://host.docker.internal:4820`) and the key, and *Save*. It shows *Entered here*.
-  3. When MatOffice cannot reach MatDown at its public address (inside Docker), set *Administration → System → Advanced → Address of MatDown for
-     other apps* (e.g. `http://host.docker.internal:4810`).
-- **Or with variables** in the compose file of MatDown (`MAT_OFFICE_EDIT_*` as above); they win over the values entered by hand, which come back when the
-  variables go.
-
-MatDown asks MatOffice which files it opens right after a connection is made and every six hours (*Check now* on the page Connections asks at once). While
-MatOffice does not answer, office files open in the preview and `/api/health` reports `office.edit` as `degraded`. The settings of the old page
-*Integrations* (before MatPlatform 2.2) become the connection entered by hand at the first start, once.
-
-After that, *New* offers a document, a spreadsheet, a presentation and a database, and office files open in MatOffice in a new tab. MatOffice reads and
-saves the file through a time-limited token of that one file; every save becomes a new version in MatDown (saves of ten minutes count as one version).
-
-![An Excel file of MatDown open in MatOffice: the MatDown mark in the title bar, saving writes a new version](docs/images/office.png)
-
-## Storage locations
-
-Folders of the server and shares of other machines, browsed live next to the drives – the functions of the sister app MatFile. An administrator adds
-them under *Administration → Storage locations* (*Test connection* checks the address and the account) and decides who may use them: everyone as
-viewer or editor, or only the people of a list; a location can also be read-only or switched off. The menu shows each location with a mark whether it
-can be reached.
-
-| Type | What it needs |
-|---|---|
-| Local folder | A folder below `/storage` in the container: mount it into the compose file of MatDown (see below) |
-| SMB | Host, port, share (empty = all shares as folders), user, password, domain |
-| SFTP | Host, port, user, password or private key |
-| FTP | Host, port, user, password, FTPS |
-| WebDAV | Address, user, password |
-
-In a location: upload (files and folders, also by drag & drop), download (a selection as zip), new folder, rename, delete, move and copy inside it and to
-another location, copy from and to My Drive or a shared drive, unzip, preview, the text editor, properties, search. Passwords and keys are kept encrypted.
-
-![A local folder of the server as a storage location, browsed live next to the drives](docs/images/storage.png)
-
-A local folder of the NAS goes into the `web` service of the compose file:
-
-```yaml
-    volumes:
-      - web-data:/data
-      - /srv/photos:/storage/photos        # then add a local location with the folder /storage/photos
-```
-
-## WebDAV
-
-Every person reaches their files at `https://<your address>/dav/`: the top level holds *My Drive*, *Shared drives* and *Shared with me*, and a folder can
-be connected directly too (`https://drive.example.com/dav/My Drive/`). Sign in with the e-mail address and an **app password** (*Account → App
-passwords*: one per device or program, shown once, revoke it any time; a revoked one stops working within two minutes). A local account may also use its
-own password; an account that signs in through MatIdentity needs an app password. Use HTTPS: the password goes with every request.
-
-| System | How |
-|---|---|
-| Windows | Explorer → *This PC* → *Map network drive* → folder `https://drive.example.com/dav/`, tick *Connect using different credentials*. Or: `net use Z: https://drive.example.com/dav/ /user:ada@example.com * /persistent:yes`. Windows sends passwords only over HTTPS; for plain `http://` in a LAN an administrator sets `BasicAuthLevel` = 2 under `HKLM\SYSTEM\CurrentControlSet\Services\WebClient\Parameters` and restarts the WebClient service. Files over 50 MB need a higher `FileSizeLimitInBytes` there. |
-| macOS | Finder → *Go* → *Connect to Server* (⌘K) → `https://drive.example.com/dav/` → *Registered User*. |
-| Linux | GNOME Files: *Other Locations* → `davs://drive.example.com/dav/`; KDE Dolphin: `webdavs://drive.example.com/dav/`; or davfs2 (`mount -t davfs https://drive.example.com/dav/ /mnt/matdown`). |
-| rclone | `rclone config create matdown webdav url=https://drive.example.com/dav/ vendor=other user=ada@example.com pass=APP-PASSWORD --obscure`, then e.g. `rclone copy ./photos "matdown:My Drive/Photos"`. |
-
-The rights of the drive apply (a viewer can read but not write), and so do the quota, the versions (saves within two minutes count as one) and the trash.
-Locks are kept in memory: one instance of MatDown, and a restart forgets them.
-
-## Mat platform
-
-`/api` (description), `/api/health`, `/api/state`, `/api/configure`, `/api/actions`, `/api/connections` after the platform contract 2 of MatDesign
-(MatPlatform 2.2; `MAT_API_KEY` or a token of MatIdentity). MatDown consumes `office.edit` (MatOffice, see above), `identity.oidc` (sign-in through MatIdentity:
-`MATIDENTITY_AUTHORITY`, `MATIDENTITY_CLIENT_ID`, `MATIDENTITY_CLIENT_SECRET`, `MATIDENTITY_INTERNAL_URL`) and `mail.smtp` (MatSMTP: `MATSMTP_HOST` …);
-*Administration → Connections* shows all three. It adds to the home screen of Mattiverse the icon *Drive* (its menu: *Shared with me*, *Recent*,
-*Starred*, *Trash*) and, for administrators, the widgets *Storage* and *Active users*. `MAT_PUBLIC_URL` sets the public address (then fixed on
-*Administration → System*), `MAT_INTERNAL_URL` the address where other apps reach MatDown, `MAT_FRAME_ANCESTORS` who may show it in a frame. All optional,
-set by Mattiverse; MatDown does its whole job without any of them.
+The version at the foot of the menu leads to the About page.
 
 ## Development
 
-```bash
-docker compose -f docker-compose.local.yml up -d --build    # http://localhost:4810, pgAdmin http://localhost:4811
-dotnet build MatDown.slnx
-dotnet test MatDown.slnx                                   # database tests with MATDOWN_TEST_DB (see CLAUDE.md)
+```powershell
+dotnet build MatDown.slnx          # 0 warnings, 0 errors
+dotnet test                         # database tests with MATDOWN_TEST_DB=Host=localhost;Port=7673;Username=matdown;Password=matdown;Database=postgres
+./scripts/redeploy.ps1              # rebuild the container and start the local stack (-Clean: empty volumes)
 ```
 
-`./scripts/redeploy.ps1` rebuilds the local stack (`-Clean` for empty volumes). Conventions and the map of the code: [CLAUDE.md](CLAUDE.md).
+ASP.NET Core 10 with Razor Pages, EF Core and PostgreSQL, the MatUi toolkit of MatDesign, plain JavaScript modules. More in [CLAUDE.md](CLAUDE.md).
 
-## Branches & versioning
-
-| Branch | Purpose | Version |
-|---|---|---|
-| `main` | Release | `<major>.<minor>.<build>-<yyyyMMdd>` |
-| `dev` | Development | `nightly-<build>-<yyyyMMdd>` |
-| local | – | `local-<yyyyMMdd>` |
+Made by Matthias Schmoldt.

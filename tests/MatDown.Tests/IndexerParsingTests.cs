@@ -149,7 +149,8 @@ public sealed class IndexerParsingTests
     {
         var url = InternetArchiveSource.SearchUrl(new Indexer { Name = "Archive" }, new SearchQuery("moby dick", MediaType.Book, Limit: 20));
         Assert.StartsWith("https://archive.org/advancedsearch.php?q=", url, StringComparison.Ordinal);
-        Assert.Contains(Uri.EscapeDataString("(moby dick) AND mediatype:(texts)"), url, StringComparison.Ordinal);
+        Assert.Contains(Uri.EscapeDataString("(moby AND dick) AND mediatype:(texts)"), url, StringComparison.Ordinal);
+        Assert.Equal(@"a\:b AND c", InternetArchiveSource.AllWords(" a:b  c "));
         Assert.Contains("rows=20", url, StringComparison.Ordinal);
         Assert.Contains("output=json", url, StringComparison.Ordinal);
     }
