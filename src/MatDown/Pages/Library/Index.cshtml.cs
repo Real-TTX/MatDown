@@ -59,7 +59,7 @@ public sealed class IndexModel(AppDbContext db) : AppPageModel
             Sort = sort,
             Descending = desc,
             DefaultSort = "title",
-            Views = [new ViewOption("list", Text.T("Lists.View.List"), "list"), new ViewOption("covers", Text.T("Library.View.Covers"), "grid")],
+            Views = [new ViewOption("list", Text.T("Lists.View.Table"), "list"), new ViewOption("covers", Text.T("Library.View.Covers"), "grid")],
             View = View,
             Total = List.Total,
             Matching = List.Matching,

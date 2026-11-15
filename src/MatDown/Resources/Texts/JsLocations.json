@@ -7,7 +7,6 @@
   "Js.Locations.Cancel": { "en": "Cancel", "de": "Abbrechen" },
   "Js.Locations.Save": { "en": "Save", "de": "Speichern" },
   "Js.Locations.Create": { "en": "Create", "de": "Anlegen" },
-
   "Js.Locations.Open": { "en": "Open", "de": "Öffnen" },
   "Js.Locations.Preview": { "en": "Preview", "de": "Vorschau" },
   "Js.Locations.Preview.None": { "en": "There is no preview for this file.", "de": "Für diese Datei gibt es keine Vorschau." },
@@ -25,12 +24,6 @@
   "Js.Locations.CopyHere": { "en": "Copy here", "de": "Hierher kopieren" },
   "Js.Locations.Moved": { "en": "{0} moved.", "de": "{0} verschoben." },
   "Js.Locations.Copied": { "en": "{0} copied.", "de": "{0} kopiert." },
-  "Js.Locations.ToDrive": { "en": "Copy to Drive", "de": "In die Ablage kopieren" },
-  "Js.Locations.CopiedToDrive": { "en": "{0} copied to {1}.", "de": "{0} nach {1} kopiert." },
-  "Js.Locations.FromDrive": { "en": "Copy from Drive", "de": "Aus der Ablage kopieren" },
-  "Js.Locations.FromDrive.Chosen": { "en": "Chosen: {0}", "de": "Ausgewählt: {0}" },
-  "Js.Locations.FromDrive.None": { "en": "Choose at least one file or folder.", "de": "Wähle mindestens eine Datei oder einen Ordner aus." },
-  "Js.Locations.CopiedFromDrive": { "en": "{0} copied into this folder.", "de": "{0} in diesen Ordner kopiert." },
   "Js.Locations.SelectNamed": { "en": "Select {0}", "de": "{0} auswählen" },
   "Js.Locations.Unzip": { "en": "Unzip", "de": "Entpacken" },
   "Js.Locations.Unzipped": { "en": "Unpacked into {0}.", "de": "In {0} entpackt." },
@@ -40,7 +33,6 @@
   "Js.Locations.Delete.ConfirmFolder": { "en": "Delete the folder “{0}” with everything in it for good? A storage location has no trash: this cannot be undone.", "de": "Den Ordner „{0}“ mit allem darin endgültig löschen? Ein Speicherort hat keinen Papierkorb: Das kann nicht rückgängig gemacht werden." },
   "Js.Locations.Delete.ConfirmMany": { "en": "Delete {0} items for good (folders with everything in them)? A storage location has no trash: this cannot be undone.", "de": "{0} Elemente endgültig löschen (Ordner mit allem darin)? Ein Speicherort hat keinen Papierkorb: Das kann nicht rückgängig gemacht werden." },
   "Js.Locations.Deleted": { "en": "{0} deleted for good.", "de": "{0} endgültig gelöscht." },
-
   "Js.Locations.NewFolder": { "en": "New folder", "de": "Neuer Ordner" },
   "Js.Locations.NewFolder.Label": { "en": "Name of the folder", "de": "Name des Ordners" },
   "Js.Locations.NewFolder.Default": { "en": "New folder", "de": "Neuer Ordner" },
@@ -56,19 +48,15 @@
   "Js.Locations.Conflict.Replace": { "en": "Replace", "de": "Ersetzen" },
   "Js.Locations.Conflict.KeepBoth": { "en": "Keep both", "de": "Beide behalten" },
   "Js.Locations.Conflict.Skip": { "en": "Skip", "de": "Überspringen" },
-
   "Js.Locations.Busy.Moving": { "en": "Moving …", "de": "Wird verschoben …" },
   "Js.Locations.Busy.Copying": { "en": "Copying …", "de": "Wird kopiert …" },
   "Js.Locations.Busy.Deleting": { "en": "Deleting …", "de": "Wird gelöscht …" },
   "Js.Locations.Busy.Unzipping": { "en": "Unpacking …", "de": "Wird entpackt …" },
-
   "Js.Locations.Picker.Where": { "en": "Where", "de": "Wohin" },
   "Js.Locations.Picker.Folders": { "en": "Folders", "de": "Ordner" },
   "Js.Locations.Picker.NoFolders": { "en": "No folders here.", "de": "Hier gibt es keine Ordner." },
   "Js.Locations.Picker.NoTargets": { "en": "There is no storage location you may change.", "de": "Es gibt keinen Speicherort, den du ändern darfst." },
   "Js.Locations.Picker.Location": { "en": "Storage location", "de": "Speicherort" },
-  "Js.Locations.Picker.Drive": { "en": "Drive", "de": "Ablage" },
-
   "Js.Locations.Props.Name": { "en": "Name", "de": "Name" },
   "Js.Locations.Props.Type": { "en": "Type", "de": "Typ" },
   "Js.Locations.Props.Folder": { "en": "Folder", "de": "Ordner" },
@@ -93,7 +81,6 @@
   "Js.Locations.Perm.Write": { "en": "Write", "de": "Schreiben" },
   "Js.Locations.Perm.Execute": { "en": "Execute", "de": "Ausführen" },
   "Js.Locations.Permissions.Saved": { "en": "Permissions saved: {0} ({1}).", "de": "Rechte gespeichert: {0} ({1})." },
-
   "Js.Locations.Search.Title": { "en": "Search in this folder and below", "de": "In diesem Ordner und darunter suchen" },
   "Js.Locations.Search.Label": { "en": "Search for", "de": "Suchen nach" },
   "Js.Locations.Search.Placeholder": { "en": "A part of a name, or of a text", "de": "Ein Teil eines Namens oder eines Textes" },
@@ -111,7 +98,6 @@
   "Js.Locations.Search.Stopped": { "en": "Stopped. Found: {0}", "de": "Angehalten. Gefunden: {0}" },
   "Js.Locations.Search.TooShort": { "en": "Type at least 2 characters.", "de": "Gib mindestens 2 Zeichen ein." },
   "Js.Locations.Search.ShowInFolder": { "en": "Show {0} in its folder", "de": "{0} in seinem Ordner zeigen" },
-
   "Js.Locations.Editor.Saved": { "en": "Saved", "de": "Gespeichert" },
   "Js.Locations.Editor.Saving": { "en": "Saving …", "de": "Wird gespeichert …" },
   "Js.Locations.Editor.Unsaved": { "en": "Not saved yet", "de": "Noch nicht gespeichert" },

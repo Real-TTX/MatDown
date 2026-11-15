@@ -1,13 +1,14 @@
 /* MatDown service worker: the app as a PWA – small on purpose.
    - Static files (toolkit, styles, scripts, icons): from the cache first, refreshed in the background.
-   - Pages of the drive come from the network; a copy of the last folders opened is kept, so without a network the last state of a folder is still shown
-     (read-only in effect: every change needs the network). Other pages without a network: the offline page (offline.html) with a button to try again.
-   - File content, uploads, the APIs, WebDAV and every change (PUT, POST, DELETE) are never touched. */
+   - The pages to look at (overview, queue, history, library, a download, an item of the library) come from the network; a copy of the last ones opened is
+     kept, so without a network their last state is still shown (read-only in effect: every change needs the network). Other pages without a network: the
+     offline page (offline.html) with a button to try again.
+   - The live state, the APIs, the MCP server, file content and every change (PUT, POST, DELETE) are never touched. */
 const VERSION = 'matdown-v1';
 const PAGES = 'md-pages';
 const SHELL = [
   '/offline.html', '/js/offline.js', '/matui/matui.css', '/matui/matui.js', '/css/app.css', '/favicon.svg', '/img/icon-192.png', '/img/icon-512.png',
-  '/img/logo/matdown-logo.svg', '/img/logo/matdown-logo-dark.svg', '/manifest.webmanifest', '/js/util.js', '/js/drive.js', '/js/explorer.js',
+  '/img/logo/matdown-logo.svg', '/img/logo/matdown-logo-dark.svg', '/manifest.webmanifest', '/js/util.js', '/js/status.js', '/js/queue.js', '/js/pwa.js',
 ];
 const MAX_PAGES = 30;
 
@@ -32,8 +33,8 @@ function isStatic(url) {
   return /^\/(matui|css|js|img)\//.test(url.pathname) || url.pathname === '/favicon.svg' || url.pathname === '/manifest.webmanifest' || url.pathname === '/offline.html';
 }
 
-function isDrivePage(url) {
-  return url.pathname === '/drive' || /^\/drive\/(folder|shared-drive)\/\d+$/.test(url.pathname) || /^\/drive\/(shared|recent|starred)$/.test(url.pathname);
+function isKeptPage(url) {
+  return /^\/(Dashboard|Downloads|Downloads\/History|Library|Search)$/i.test(url.pathname) || /^\/Downloads\/Item\/\d+$/i.test(url.pathname) || /^\/Library\/Edit$/i.test(url.pathname);
 }
 
 function trim(cache, max) {
@@ -55,10 +56,10 @@ self.addEventListener('fetch', event => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin || url.pathname === '/sw.js' || url.pathname === '/health') return;
-  if (/^\/(api|live|files|dav|l|office)\//.test(url.pathname)) return;
+  if (/^\/(api|live|mcp|sabnzbd|location-files)(\/|$)/.test(url.pathname)) return;
 
   if (request.mode === 'navigate') {
-    event.respondWith(isDrivePage(url) ? networkFirst(request, PAGES, MAX_PAGES, '/offline.html') : fetch(request).catch(() => caches.match('/offline.html')));
+    event.respondWith(isKeptPage(url) ? networkFirst(request, PAGES, MAX_PAGES, '/offline.html') : fetch(request).catch(() => caches.match('/offline.html')));
     return;
   }
 

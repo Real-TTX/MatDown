@@ -78,18 +78,21 @@ public sealed partial class TextCatalogTests
 
     [Theory]
     [InlineData("Errors.NotFound.Title")]
-    [InlineData("Types.spreadsheet")]
     [InlineData("Roles.Editor")]
-    [InlineData("Office.Untitled.docs")]
-    [InlineData("Activity.Action.upload")]
+    [InlineData("Activity.Action.grab")]
     [InlineData("About.Channel.Nightly")]
+    [InlineData("Downloads.Status.Extracting")]
+    [InlineData("Downloads.Priority.Force")]
+    [InlineData("Downloads.Kind.AnnasArchive")]
+    [InlineData("MediaType.Audiobook")]
+    [InlineData("Library.Status.Wanted")]
     public void Keys_built_at_run_time_exist(string key) => Assert.True(TextCatalog.Entries.ContainsKey(key), key);
 
     [Fact]
     public void The_language_changes_the_text()
     {
-        Assert.Equal("Shared with me", Languages.In("en", () => Text.T("Drive.SharedWithMe")));
-        Assert.Equal("Für mich freigegeben", Languages.In("de", () => Text.T("Drive.SharedWithMe")));
+        Assert.Equal("Queue", Languages.In("en", () => Text.T("Queue.Title")));
+        Assert.Equal("Warteschlange", Languages.In("de", () => Text.T("Queue.Title")));
         Assert.Equal("Mindestens 10 Zeichen.", Languages.In("de", () => Text.T("Account.Password.Hint", 10)));
     }
 
@@ -97,11 +100,11 @@ public sealed partial class TextCatalogTests
         => string.Join(',', PlaceholderRegex().Matches(text).Select(m => m.Value).Distinct().Order(StringComparer.Ordinal));
 
     // L["Key"], L["Key", ...], Text.T("Key"), t('Js.Key'), and the keys written as plain strings in a ternary (L[x ? "A.B" : "C.D"]): every quoted Area.Thing of the catalog's areas
-    [GeneratedRegex("""["'](?<key>(Common|Shell|Menu|Settings|Password|Admin|Account|Drive|Drives|Files|Types|Roles|Links|Item|Versions|Members|Share|About|Mail|Users|System|Lists|Landing|Errors|Office|Connections|Activity|AppPasswords|Locations|Editor|Data|WebDav|Js)\.[A-Za-z0-9.]+)["']""")]
+    [GeneratedRegex("""["'](?<key>(Common|Shell|Menu|Settings|Password|Admin|Account|Types|Roles|About|Mail|Users|System|Lists|Landing|Errors|Connections|Activity|ApiKeys|Locations|Editor|Data|Dashboard|Downloads|Queue|History|Library|Search|MediaType|Indexers|Servers|Categories|Naming|Profiles|Formats|Downloader|Usenet|Ranking|Js)\.[A-Za-z0-9.]+)["']""")]
     private static partial Regex KeyRegex();
 
-    // the quoted keys of the areas of the scripts: t('Drive.Close'), t(x ? 'Drive.Moved' : 'Drive.Copied')
-    [GeneratedRegex("""'(?<key>(Drive|Editor|Offline|Locations|Link)\.[A-Za-z0-9.-]+)'""")]
+    // the quoted keys of the areas of the scripts: t('Queue.Failed'), t(x ? 'Locations.Moved' : 'Locations.Copied')
+    [GeneratedRegex("""'(?<key>(Editor|Offline|Locations|Queue|Add)\.[A-Za-z0-9.-]+)'""")]
     private static partial Regex EditorKeyRegex();
 
     [GeneratedRegex(@"\{\d+\}")]

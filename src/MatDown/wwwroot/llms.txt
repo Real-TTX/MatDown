@@ -1,21 +1,31 @@
 # MatDown
 
-> MatDown is a self-hosted drive in the browser, like the cloud drives people know: every person has My Drive, teams have shared drives, files and folders are shared with people (viewer, editor) or through links (password, end date, upload into a folder), files keep versions, deleted items lie in a trash, and the drive can be mounted through WebDAV. It also browses the storage locations of a NAS (local folders, SMB, SFTP, FTP, WebDAV) like a file explorer, and opens office files in MatOffice. It is a Progressive Web App.
+> MatDown is a self-hosted downloader with a library – an alternative to running Sonarr, Radarr, Readarr, Prowlarr and SABnzbd side by side. It downloads from Usenet (NZB files, like SABnzbd: news servers with priorities, par2 repair, unpacking), from Anna's Archive (books by their MD5), from the Internet Archive (archive.org), from YouTube and every other site yt-dlp knows, and from plain addresses. It searches the indexers of its users (Newznab, Anna's Archive, archive.org, YouTube), ranks every release with quality profiles and custom formats, names finished downloads with naming schemes and moves them to storages (a folder of the server or a NAS over SMB, SFTP, FTP or WebDAV). It is a Progressive Web App.
 
-Everything except the start page needs an account or a shared link. The interface is available in English and German.
+Everything except the start page needs an account. The interface is available in English and German.
 
 ## What a person can do
 
-- Upload files and whole folders (drag & drop, large files in pieces), download files and folders (zip), preview pictures, videos, audio, PDFs and text.
-- Create folders, rename, move, copy, star, delete into the trash and restore; unpack zip files; edit text files in the browser.
-- Keep every version of a file, restore or download an older one, keep versions forever.
-- Share files and folders with people, give out links (with a password, an end date, with or without download, upload into a folder).
-- Work in shared drives with members (viewer, editor, manager).
-- Search names and the text of text files; see recent and starred items; see the activity of an item.
-- Open Word, Excel, PowerPoint and MatOffice files in MatOffice (when it is connected) and save them back as new versions.
-- Mount the drive with WebDAV (address /dav/, user = e-mail address, password = an app password).
-- Sign in locally or through MatIdentity; mails go through MatSMTP (both optional, set up by Mattiverse).
+- Add downloads: addresses, NZB links and files, MD5s of Anna's Archive, identifiers of archive.org, videos, playlists and channels – the kind is recognised by itself.
+- Watch the queue with live progress; pause, resume, reorder, change the priority; pause the whole queue for a while; set a speed limit (also a second limit for a time window of the day).
+- See the history with where every download went; retry failed downloads; remove entries with or without their files.
+- Search every indexer at once (like Prowlarr), see each release with its score and the reasons, and grab it into a category.
+- Keep a library of wanted things (books, movies, series, music …) that are searched and downloaded by themselves, and subscriptions to channels and playlists whose new videos are downloaded.
+- Look up books in Open Library when adding them.
+- Browse the storages like a file explorer.
+
+## What an administrator sets up
+
+- Indexers, Usenet servers (connections, priority, retention), categories (storage, folder, naming scheme, post-processing), naming schemes with tokens such as {Title}, {Year}, {Author}, {Quality}, {UploadDate:yyyy-MM-dd}, quality profiles and custom formats, storages, the downloader (speed, parallel downloads, retries, yt-dlp, Anna's Archive), users and the connections to the Mat family.
+
+## For programs
+
+- MCP server for AI clients: /mcp (streamable HTTP, an API key as Bearer token).
+- SABnzbd-compatible API for Sonarr, Radarr, Readarr, Lidarr: /sabnzbd/api (URL base "sabnzbd", an API key).
+- API: /api/v1 (JSON, an API key).
+- Platform contract of the Mat family: /api, /api/health, /api/state.
 
 ## Links
 
-- [Start page](/)
+- Start page: /
+- Sign in: /Account/Login

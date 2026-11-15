@@ -26,7 +26,9 @@
     <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("plug")@L["About.Access"]</h2></div>
     <div class="mat-card__body">
         <dl class="md-dl">
-            <dt>WebDAV</dt><dd class="mat-mono">@(ViewContext.HttpContext.Request.Scheme)://@(ViewContext.HttpContext.Request.Host)/dav/</dd>
+            <dt>MCP</dt><dd class="mat-mono">@(ViewContext.HttpContext.Request.Scheme)://@(ViewContext.HttpContext.Request.Host)/mcp</dd>
+            <dt>SABnzbd</dt><dd class="mat-mono">@(ViewContext.HttpContext.Request.Scheme)://@(ViewContext.HttpContext.Request.Host)/sabnzbd/api</dd>
+            <dt>API</dt><dd class="mat-mono">@(ViewContext.HttpContext.Request.Scheme)://@(ViewContext.HttpContext.Request.Host)/api/v1</dd>
         </dl>
         <p class="md-muted">@L["About.Access.Text"]</p>
     </div>

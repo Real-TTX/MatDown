@@ -30,19 +30,17 @@
   "Common.Status": { "en": "Status", "de": "Status" },
   "Common.Role.Admin": { "en": "Administrator", "de": "Administrator" },
   "Common.Role.User": { "en": "User", "de": "Benutzer" },
-
   "Common.Date.Today": { "en": "Today", "de": "Heute" },
   "Common.Date.Tomorrow": { "en": "Tomorrow", "de": "Morgen" },
   "Common.Date.DayAfterTomorrow": { "en": "Day after tomorrow", "de": "Übermorgen" },
   "Common.Date.Yesterday": { "en": "Yesterday", "de": "Gestern" },
-
   "Common.Dialog.Ok": { "en": "OK", "de": "OK" },
   "Common.Dialog.Cancel": { "en": "Cancel", "de": "Abbrechen" },
   "Common.Dialog.Close": { "en": "Close", "de": "Schließen" },
   "Common.Dialog.Confirm": { "en": "Please confirm", "de": "Bitte bestätigen" },
   "Common.Dialog.Notice": { "en": "Notice", "de": "Hinweis" },
   "Common.Dialog.Input": { "en": "Input", "de": "Eingabe" },
-
   "Common.Validation.Required": { "en": "Please fill in this field.", "de": "Bitte dieses Feld ausfüllen." },
-  "Common.Validation.Code": { "en": "The code has six digits.", "de": "Der Code hat sechs Ziffern." }
+  "Common.Validation.Code": { "en": "The code has six digits.", "de": "Der Code hat sechs Ziffern." },
+  "Common.Note": { "en": "Note", "de": "Notiz" }
 }

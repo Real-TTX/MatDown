@@ -32,5 +32,9 @@
   "Lists.Range": { "en": "{0}–{1} of {2}", "de": "{0}–{1} von {2}" },
   "Lists.PreviousPage": { "en": "Previous page", "de": "Vorherige Seite" },
   "Lists.NextPage": { "en": "Next page", "de": "Nächste Seite" },
-  "Lists.Page": { "en": "Page {0}", "de": "Seite {0}" }
+  "Lists.Page": { "en": "Page {0}", "de": "Seite {0}" },
+  "Lists.Select": { "en": "Select", "de": "Auswählen" },
+  "Lists.SelectAll": { "en": "Select all", "de": "Alle auswählen" },
+  "Lists.SelectNamed": { "en": "Select {0}", "de": "{0} auswählen" },
+  "Lists.Selected": { "en": "{0} selected", "de": "{0} ausgewählt" }
 }

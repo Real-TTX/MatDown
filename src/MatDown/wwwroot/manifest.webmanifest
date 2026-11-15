@@ -2,8 +2,8 @@
   "id": "/",
   "name": "MatDown",
   "short_name": "MatDown",
-  "description": "Your files in the browser: drives, sharing, versions, WebDAV. Deine Dateien im Browser: Ablagen, Teilen, Versionen, WebDAV.",
-  "start_url": "/drive",
+  "description": "A downloader with a library: Usenet, Anna's Archive, archive.org and YouTube. Ein Downloader mit Bibliothek: Usenet, Anna's Archive, archive.org und YouTube.",
+  "start_url": "/Dashboard",
   "scope": "/",
   "display": "standalone",
   "display_override": [
@@ -12,10 +12,10 @@
   ],
   "orientation": "any",
   "background_color": "#f5f4f1",
-  "theme_color": "#8e24aa",
+  "theme_color": "#4d7c0f",
   "categories": [
-    "productivity",
-    "utilities"
+    "utilities",
+    "productivity"
   ],
   "icons": [
     {
@@ -42,9 +42,9 @@
   ],
   "shortcuts": [
     {
-      "name": "My Drive / Meine Ablage",
-      "short_name": "Drive",
-      "url": "/drive",
+      "name": "Add a download / Download hinzufügen",
+      "short_name": "Add",
+      "url": "/Downloads/Add",
       "icons": [
         {
           "src": "/img/icon-192.png",
@@ -53,9 +53,9 @@
       ]
     },
     {
-      "name": "Shared with me / Für mich freigegeben",
-      "short_name": "Shared",
-      "url": "/drive/shared",
+      "name": "Queue / Warteschlange",
+      "short_name": "Queue",
+      "url": "/Downloads",
       "icons": [
         {
           "src": "/img/icon-192.png",
@@ -64,9 +64,9 @@
       ]
     },
     {
-      "name": "Recent / Zuletzt",
-      "short_name": "Recent",
-      "url": "/drive/recent",
+      "name": "Search / Suche",
+      "short_name": "Search",
+      "url": "/Search",
       "icons": [
         {
           "src": "/img/icon-192.png",
@@ -75,9 +75,9 @@
       ]
     },
     {
-      "name": "Upload / Hochladen",
-      "short_name": "Upload",
-      "url": "/drive?new=files",
+      "name": "Library / Bibliothek",
+      "short_name": "Library",
+      "url": "/Library",
       "icons": [
         {
           "src": "/img/icon-192.png",

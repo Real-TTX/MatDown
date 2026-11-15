@@ -1,12 +1,12 @@
 /* ==========================================================================
    MatDown: the colour of the app, and the few styles that only this app has (prefix md-).
-   Everything else is the toolkit (matui.css). Literal colours here: the accent and the colours of the file types (like the file managers people know).
+   Everything else is the toolkit (matui.css). Literal colours here: the accent and the colours of the file types of the storages.
    ========================================================================== */
 
-/* The accent: a deep violet (white text 7:1). Links use it too (7:1 on white); on dark surfaces a light violet. */
-[data-app="matdown"] { --mat-app-accent: #8e24aa; --mat-app-accent-text: #8e24aa; }
-:root[data-theme="dark"][data-app="matdown"] { --mat-app-accent-text: #d59be6; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="dark"])[data-app="matdown"] { --mat-app-accent-text: #d59be6; } }
+/* The accent: an olive green (white text 5:1). Links use it too (5:1 on white); on dark surfaces a light green. */
+[data-app="matdown"] { --mat-app-accent: #4d7c0f; --mat-app-accent-text: #4d7c0f; }
+:root[data-theme="dark"][data-app="matdown"] { --mat-app-accent-text: #a8d65e; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]):not([data-theme="dark"])[data-app="matdown"] { --mat-app-accent-text: #a8d65e; } }
 
 /* the colours of the file types (the icon of a file shows what it is) */
 :root {
@@ -256,3 +256,70 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 button.mat-nav__item--primary { background: var(--mat-accent); color: var(--mat-on-accent); }
 button.mat-nav__item--primary:hover { background: var(--mat-accent-hover); }
 button.mat-nav__item--primary:active { background: var(--mat-accent-active); }
+
+
+/* ---- Downloads ------------------------------------------------------------------------------------------------------ */
+/* a cell with a title and a line under it (the queue, the history, the library) */
+.md-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.md-cell__title { font-weight: 560; overflow-wrap: anywhere; }
+.md-cell--icon { flex-direction: row; align-items: flex-start; gap: var(--mat-space-2); }
+.md-cell__icon.mat-icon { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--mat-accent-text); }
+.md-break { overflow-wrap: anywhere; word-break: break-word; }
+.md-path { overflow-wrap: anywhere; }
+.md-inline { display: inline-flex; }
+.md-mt { margin-top: var(--mat-space-4); }
+.md-mb { margin-bottom: var(--mat-space-4); }
+
+/* the progress of a download: the meter and the numbers under it */
+.md-col-progress { min-width: 160px; }
+.md-progress { display: flex; flex-direction: column; gap: 4px; min-width: 120px; }
+
+/* the selects in the actions of the queue and in the bar of a selection */
+.md-inline-select { width: auto; min-width: 9rem; }
+.md-inline-select[hidden] { display: none; }
+.md-bulk-select { width: auto; min-width: 8rem; }
+.md-speed-form { display: inline-flex; margin: 0; }
+
+/* the state of the queue at the foot of the menu: the speed of the moment and the limit */
+.md-speed { display: flex; align-items: center; gap: var(--mat-space-3); margin: var(--mat-space-3) var(--mat-space-3) 0; padding: var(--mat-space-3); border-radius: var(--mat-radius); background: var(--mat-surface-2); }
+.md-speed__icon .mat-icon { width: 20px; height: 20px; color: var(--mat-accent-text); }
+.md-speed[data-paused="true"] .md-speed__icon .mat-icon { color: var(--mat-warning-text); }
+.md-speed__text { display: flex; flex-direction: column; min-width: 0; }
+.md-speed__text strong { font-variant-numeric: tabular-nums; }
+.md-speed__text small { color: var(--mat-text-muted); }
+
+/* the page "Add": what the first source is */
+.md-detect:empty { display: none; }
+
+/* the overview: add at once */
+.md-quickadd { display: flex; gap: var(--mat-space-2); }
+.md-quickadd .mat-input { flex: 1 1 auto; min-width: 0; }
+
+/* ---- Search ---------------------------------------------------------------------------------------------------------- */
+.md-search-row { display: grid; grid-template-columns: 2fr repeat(3, minmax(0, 1fr)); gap: var(--mat-space-3); align-items: end; }
+.md-search-row .mat-field { margin: 0; }
+@media (max-width: 899px) { .md-search-row { grid-template-columns: 1fr 1fr; } .md-search-row__text { grid-column: 1 / -1; } }
+@media (max-width: 599px) { .md-search-row { grid-template-columns: 1fr; } }
+.md-outcomes { display: flex; flex-wrap: wrap; gap: var(--mat-space-2); margin: var(--mat-space-4) 0; }
+.md-outcomes .mat-icon { width: 14px; height: 14px; margin-right: 4px; }
+.md-results-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--mat-space-3); padding: var(--mat-space-2) 0; }
+.md-results-bar__category { display: flex; align-items: center; gap: var(--mat-space-2); margin-left: auto; }
+.md-results-bar__category .mat-label { margin: 0; white-space: nowrap; }
+.md-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.md-refused td { opacity: .72; }
+.md-refused td.mat-table__cell-actions { opacity: 1; }
+.md-score summary { list-style: none; cursor: pointer; }
+.md-score summary::-webkit-details-marker { display: none; }
+.md-score__reasons { margin: var(--mat-space-2) 0 0; padding: 0; list-style: none; text-align: left; min-width: 12rem; font-size: var(--mat-fs-sm); }
+.md-score__reasons li { display: flex; justify-content: space-between; gap: var(--mat-space-3); }
+
+/* ---- Library --------------------------------------------------------------------------------------------------------- */
+.md-covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: var(--mat-space-4); margin: 0; padding: 0; list-style: none; }
+.md-cover__link { position: relative; display: flex; flex-direction: column; gap: 4px; color: var(--mat-text); text-decoration: none; }
+.md-cover__link:hover .md-cover__title, .md-cover__link:focus-visible .md-cover__title { text-decoration: underline; }
+.md-cover__img { display: block; width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: var(--mat-radius); background: var(--mat-surface-2); box-shadow: var(--mat-shadow-1); }
+.md-cover__img--none { display: flex; align-items: center; justify-content: center; }
+.md-cover__img--none .mat-icon { width: 40px; height: 40px; color: var(--mat-text-muted); }
+.md-cover__img--side { aspect-ratio: auto; max-height: 320px; object-fit: contain; border-radius: var(--mat-radius) var(--mat-radius) 0 0; box-shadow: none; }
+.md-cover__title { font-weight: 560; overflow-wrap: anywhere; }
+.md-cover__state { position: absolute; top: var(--mat-space-2); left: var(--mat-space-2); }
