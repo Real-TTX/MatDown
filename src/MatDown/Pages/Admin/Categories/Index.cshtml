@@ -1,0 +1,69 @@
+@page "/Admin/Categories"
+@model MatDown.Pages.Admin.Categories.IndexModel
+@using MatDown.Pages.Admin
+@{
+    ViewData["Title"] = L["Categories.Title"].Value;
+    ViewData["PageSub"] = L["Categories.Sub"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Categories.Title"].Value, null) };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="mat-list">
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    @if (Model.Items.Count == 0)
+    {
+        var first = Model.Toolbar.Total == 0;
+        <partial name="_Empty" model="@(new EmptyStateModel("tag", L[first ? "Categories.Empty" : "Categories.NoMatch"].Value, L[first ? "Categories.EmptyText" : "Lists.ChangeTools"].Value, first, "/Admin/Categories/Edit", L["Categories.New"].Value, Model.Toolbar.UrlReset()))" />
+    }
+    else
+    {
+        <md-table caption="@L["Categories.Title"]">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Common.Name"]</th>
+                    <th scope="col">@L["Categories.Col.Media"]</th>
+                    <th scope="col" class="mat-hide-sm">@L["Categories.Col.Target"]</th>
+                    <th scope="col" class="mat-hide-md">@L["Categories.Col.Scheme"]</th>
+                    <th scope="col" class="mat-hide-md">@L["Categories.Col.Post"]</th>
+                    <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var c in Model.Items)
+                {
+                    <tr>
+                        <td data-label="@L["Common.Name"]">
+                            <div class="md-admin-cell">
+                                <span><a class="mat-mono" href="/Admin/Categories/Edit?id=@c.Id">@c.Name</a> @if (c.IsDefault) { <span class="mat-pill mat-pill--accent">@L["Categories.Default"]</span> }</span>
+                                @if (c.Priority != DownloadPriority.Normal)
+                                {
+                                    <small class="md-muted">@L["Categories.PriorityShort", AdminChoices.Priority(c.Priority)]</small>
+                                }
+                            </div>
+                        </td>
+                        <td data-label="@L["Categories.Col.Media"]">@AdminChoices.Media(c.MediaType)</td>
+                        <td data-label="@L["Categories.Col.Target"]" class="mat-hide-sm">
+                            <span class="md-admin-target">@Ui.Icon(c.Storage is null ? "hard-drive" : "server")<span>@(c.Storage ?? L["Categories.DataVolume"].Value)@(c.Folder is null ? string.Empty : ": /" + c.Folder)</span></span>
+                        </td>
+                        <td data-label="@L["Categories.Col.Scheme"]" class="mat-hide-md">@(c.Scheme ?? L["Categories.NoScheme"].Value)</td>
+                        <td data-label="@L["Categories.Col.Post"]" class="mat-hide-md">@AdminChoices.Post(c.PostProcessing)</td>
+                        <td class="mat-table__cell-actions">
+                            <div class="mat-table__actions">
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Admin/Categories/Edit?id=@c.Id" aria-label="@L["Common.EditNamed", c.Name]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </md-table>
+    }
+
+    <partial name="_Pager" model="Model.Pager" />
+
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="/Admin/Categories/Edit">@Ui.Icon("plus")<span>@L["Categories.New"]</span></a>
+    </div>
+</div>

@@ -1,0 +1,15 @@
+@model long?
+@*
+    The areas of a quality profile (UI rule: an entity with several areas has tabs), each a page of its own: General (qualities, languages, sizes, minimum) and
+    Custom formats (the points of every format). A new profile has only General: its formats are scored after it was created.
+*@
+@{
+    var active = ViewData["Tab"] as string ?? "general";
+}
+<md-tabs label="@L["Profiles.Tabs"]">
+    <md-tab href="@(Model is { } id ? $"/Admin/Profiles/Edit?id={id}" : "/Admin/Profiles/Edit")" active="@(active == "general")">@L["Profiles.Tab.General"]</md-tab>
+    @if (Model is { } id2)
+    {
+        <md-tab href="/Admin/Profiles/Formats?id=@id2" active="@(active == "formats")">@L["Profiles.Tab.Formats"]</md-tab>
+    }
+</md-tabs>

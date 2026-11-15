@@ -1,0 +1,109 @@
+@page "/Admin/Indexers/Edit"
+@model MatDown.Pages.Admin.Indexers.EditModel
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Width"] = "narrow";
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Indexers.Title"].Value, "/Admin/Indexers"), (Model.IsNew ? L["Common.New"].Value : Model.Title, null) };
+    var keyHint = Model.HasKey ? L["Indexers.Field.Key.Stored"].Value : L["Indexers.Field.Key.Hint"].Value;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+@* the address of the form names the page itself: after "Test" the address carries ?handler=Test, and Save must not go there *@
+<form class="mat-form" method="post" asp-page="/Admin/Indexers/Edit" asp-route-id="@Model.Id" novalidate>
+    <partial name="_FormSummary" model="ViewData.ModelState" />
+
+    @if (!Model.IsNew)
+    {
+        <div class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("activity")@L["Indexers.State"]</h2></div>
+            <div class="mat-card__body">
+                <dl class="mat-kv">
+                    <dt>@L["Indexers.Col.LastCheck"]</dt>
+                    <dd class="mat-mono">@(Model.LastCheckDate is null ? L["Common.Never"].Value : Dates.Stamp(Model.LastCheckDate, Model.Zone))</dd>
+                    <dt>@L["Common.Status"]</dt>
+                    <dd>
+                        @if (Model.LastProblem is { } problem)
+                        {
+                            <span class="mat-pill mat-pill--error">@L["Indexers.Problem"]</span> <span class="md-muted">@problem</span>
+                        }
+                        else if (Model.LastCheckDate is not null)
+                        {
+                            <span class="mat-pill mat-pill--ok">@L["Indexers.Works"]</span>
+                        }
+                        else
+                        {
+                            <span class="mat-pill mat-pill--plain">@L["Indexers.NotChecked"]</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    }
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("search")@L["Indexers.Source"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="Kind" kind="radios" label="@L["Indexers.Col.Kind"]" value="@Model.Kind.ToString()" options="Model.Kinds" />
+            <md-field name="Name" label="@L["Common.Name"]" value="@Model.Name" maxlength="120" optional hint="@L["Indexers.Field.Name.Hint"]" />
+
+            @* Newznab: the address of the API, its path and its categories *@
+            <md-field name="Address" id="AddressNewznab" kind="url" label="@L["Indexers.Field.Url"]" value="@(Model.Kind == IndexerKind.Newznab ? Model.Address : string.Empty)" maxlength="500" mono
+                      show-if="Kind" show-value="Newznab" placeholder="https://api.example-indexer.com" hint="@L["Indexers.Field.Url.Hint"]" autocomplete="off" />
+            <md-field name="ApiPath" label="@L["Indexers.Field.ApiPath"]" value="@Model.ApiPath" maxlength="100" mono optional show-if="Kind" show-value="Newznab" hint="@L["Indexers.Field.ApiPath.Hint"]" autocomplete="off" />
+
+            @* Anna's Archive: a mirror of the site (empty = the domain of the downloader settings) *@
+            <md-field name="Address" id="AddressAnna" kind="url" label="@L["Indexers.Field.Mirror"]" value="@(Model.Kind == IndexerKind.AnnasArchive ? Model.Address : string.Empty)" maxlength="500" mono optional
+                      show-if="Kind" show-value="AnnasArchive" placeholder="https://annas-archive.org" hint="@L["Indexers.Field.Mirror.Hint"]" autocomplete="off" />
+
+            <div data-show-if="Kind" data-show-value="Newznab">
+                <md-field name="ApiKey" id="ApiKeyNewznab" kind="password" label="@L["Indexers.Field.ApiKey"]" optional autocomplete="new-password" maxlength="500" hint="@keyHint" />
+            </div>
+            <div data-show-if="Kind" data-show-value="AnnasArchive">
+                <md-field name="ApiKey" id="ApiKeyAnna" kind="password" label="@L["Indexers.Field.MemberKey"]" optional autocomplete="new-password" maxlength="500"
+                          hint="@(Model.HasKey ? L["Indexers.Field.Key.Stored"].Value : L["Indexers.Field.MemberKey.Hint"].Value)" />
+            </div>
+            @if (Model.HasKey)
+            {
+                <div data-show-if="Kind" data-show-value="Newznab,AnnasArchive">
+                    <md-field name="ClearKey" kind="check" label="@L["Indexers.Field.ClearKey"]" value="@Model.ClearKey.ToString()" />
+                </div>
+            }
+
+            <md-field name="Categories" label="@L["Indexers.Field.Categories"]" value="@Model.Categories" maxlength="500" mono optional show-if="Kind" show-value="Newznab"
+                      placeholder="2000,5000,7020" hint="@L["Indexers.Field.Categories.Hint"]" autocomplete="off" />
+
+            <p class="mat-hint" data-show-if="Kind" data-show-value="InternetArchive">@L["Indexers.Kind.InternetArchive.Info"]</p>
+            <p class="mat-hint" data-show-if="Kind" data-show-value="YouTube">@L["Indexers.Kind.YouTube.Info"]</p>
+        </div>
+    </div>
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("settings")@L["Indexers.Use"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="IsEnabled" kind="switch" label="@L["Indexers.Field.Enabled"]" value="@Model.IsEnabled.ToString()" />
+            <md-field name="EnableSearch" kind="switch" label="@L["Indexers.Field.Search"]" value="@Model.EnableSearch.ToString()" hint="@L["Indexers.Field.Search.Hint"]" />
+            <md-field name="EnableAutomatic" kind="switch" label="@L["Indexers.Field.Automatic"]" value="@Model.EnableAutomatic.ToString()" hint="@L["Indexers.Field.Automatic.Hint"]" />
+            <md-field name="Priority" kind="number" label="@L["Indexers.Col.Priority"]" value="@Model.Priority" min="1" max="50" required inputmode="numeric" hint="@L["Indexers.Field.Priority.Hint"]" />
+            <md-field name="Note" kind="textarea" label="@L["Indexers.Field.Note"]" value="@Model.Note" rows="3" maxlength="1000" optional />
+        </div>
+    </div>
+
+    @if (Model.Tested is { } tested)
+    {
+        if (tested.Ok)
+        {
+            <div class="mat-alert mat-alert--success" role="status">@Ui.Icon("check-circle")<div class="mat-alert__body"><strong>@L["Indexers.Test.Ok"]</strong> <span>@tested.Message</span></div></div>
+        }
+        else
+        {
+            <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("x-circle")<div class="mat-alert__body"><strong>@L["Indexers.Test.Failed"]</strong> <span>@tested.Message</span></div></div>
+        }
+    }
+
+    <md-buttons save="@L[Model.IsNew ? "Indexers.Create" : "Common.Save"]" back="/Admin/Indexers" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Indexers.Delete"]"
+                delete-confirm="@L["Indexers.DeleteConfirm", Model.Title]">
+        <button type="submit" class="mat-btn mat-btn--secondary" formaction="@Model.HandlerUrl("Test")" formnovalidate>@Ui.Icon("plug")<span>@L["Indexers.Test"]</span></button>
+    </md-buttons>
+</form>

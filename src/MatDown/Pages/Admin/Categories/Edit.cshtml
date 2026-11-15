@@ -1,0 +1,48 @@
+@page "/Admin/Categories/Edit"
+@model MatDown.Pages.Admin.Categories.EditModel
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Width"] = "narrow";
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Categories.Title"].Value, "/Admin/Categories"), (Model.IsNew ? L["Common.New"].Value : Model.Title, null) };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<form class="mat-form" method="post" asp-page="/Admin/Categories/Edit" asp-route-id="@Model.Id" novalidate>
+    <partial name="_FormSummary" model="ViewData.ModelState" />
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("tag")@L["Categories.General"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="Name" label="@L["Common.Name"]" value="@Model.Name" maxlength="60" required mono pattern="[a-zA-Z0-9][a-zA-Z0-9_\-]*" placeholder="movies" autocomplete="off"
+                      msg-required="@L["Categories.Error.Name"]" hint="@L["Categories.Field.Name.Hint"]" />
+            <md-field name="MediaType" kind="select" label="@L["Categories.Col.Media"]" value="@Model.MediaType.ToString()" options="Model.MediaTypes" />
+            <md-field name="IsDefault" kind="switch" label="@L["Categories.Field.Default"]" value="@Model.IsDefault.ToString()" hint="@L["Categories.Field.Default.Hint"]" />
+        </div>
+    </div>
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("folder")@L["Categories.Target"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="StorageLocationId" kind="select" label="@L["Categories.Field.Storage"]" value="@Model.StorageLocationId?.ToString()" options="Model.Storages" hint="@L["Categories.Field.Storage.Hint"]" />
+            <md-field name="Folder" label="@L["Categories.Field.Folder"]" value="@Model.Folder" maxlength="500" mono optional placeholder="Movies" hint="@L["Categories.Field.Folder.Hint"]" autocomplete="off" />
+            <md-field name="NamingSchemeId" kind="select" label="@L["Categories.Col.Scheme"]" value="@Model.NamingSchemeId?.ToString()" options="Model.Schemes" hint="@L["Categories.Field.Scheme.Hint"]" />
+        </div>
+    </div>
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("sliders")@L["Categories.Processing"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="PostProcessing" kind="radios" label="@L["Categories.Col.Post"]" value="@Model.PostProcessing.ToString()" options="Model.PostProcessings" />
+            <md-field name="Priority" kind="radios" label="@L["Categories.Field.Priority"]" value="@Model.Priority.ToString()" options="Model.Priorities" hint="@L["Categories.Field.Priority.Hint"]" />
+            <md-field name="IndexerCategories" label="@L["Categories.Field.IndexerCategories"]" value="@Model.IndexerCategories" maxlength="500" mono optional placeholder="2000"
+                      hint="@L["Categories.Field.IndexerCategories.Hint"]" autocomplete="off" />
+            <md-field name="SortOrder" kind="number" label="@L["Categories.Col.Order"]" value="@Model.SortOrder" min="0" max="10000" inputmode="numeric" />
+            <md-field name="Note" kind="textarea" label="@L["Categories.Field.Note"]" value="@Model.Note" rows="3" maxlength="1000" optional />
+        </div>
+    </div>
+
+    <md-buttons save="@L[Model.IsNew ? "Categories.Create" : "Common.Save"]" back="/Admin/Categories" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Categories.Delete"]"
+                delete-confirm="@L["Categories.DeleteConfirm", Model.Title]" />
+</form>

@@ -1,0 +1,62 @@
+@page "/Admin/Profiles"
+@model MatDown.Pages.Admin.Profiles.IndexModel
+@using MatDown.Pages.Admin
+@{
+    ViewData["Title"] = L["Profiles.Title"].Value;
+    ViewData["PageSub"] = L["Profiles.Sub"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Profiles.Title"].Value, null) };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="mat-list">
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    @if (Model.Items.Count == 0)
+    {
+        var first = Model.Toolbar.Total == 0;
+        <partial name="_Empty" model="@(new EmptyStateModel("sliders", L[first ? "Profiles.Empty" : "Profiles.NoMatch"].Value, L[first ? "Profiles.EmptyText" : "Lists.ChangeTools"].Value, first, "/Admin/Profiles/Edit", L["Profiles.New"].Value, Model.Toolbar.UrlReset()))" />
+    }
+    else
+    {
+        <md-table caption="@L["Profiles.Title"]">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Common.Name"]</th>
+                    <th scope="col">@L["Categories.Col.Media"]</th>
+                    <th scope="col" class="mat-hide-sm">@L["Profiles.Col.Qualities"]</th>
+                    <th scope="col" class="mat-hide-md">@L["Profiles.Col.Languages"]</th>
+                    <th scope="col" class="mat-num mat-hide-md">@L["Profiles.Col.MinScore"]</th>
+                    <th scope="col" class="mat-num mat-hide-sm">@L["Profiles.Col.Formats"]</th>
+                    <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Items)
+                {
+                    <tr>
+                        <td data-label="@L["Common.Name"]"><a href="/Admin/Profiles/Edit?id=@p.Id">@p.Name</a> @if (p.IsDefault) { <span class="mat-pill mat-pill--accent">@L["Profiles.Default"]</span> }</td>
+                        <td data-label="@L["Categories.Col.Media"]">@AdminChoices.Media(p.MediaType)</td>
+                        <td data-label="@L["Profiles.Col.Qualities"]" class="mat-mono mat-hide-sm">@(p.Qualities?.Replace(",", " › ") ?? L["Profiles.Any"].Value)</td>
+                        <td data-label="@L["Profiles.Col.Languages"]" class="mat-mono mat-hide-md">@(p.Languages ?? L["Profiles.Any"].Value)</td>
+                        <td data-label="@L["Profiles.Col.MinScore"]" class="mat-num mat-mono mat-hide-md">@p.MinScore</td>
+                        <td data-label="@L["Profiles.Col.Formats"]" class="mat-num mat-mono mat-hide-sm">@p.Formats</td>
+                        <td class="mat-table__cell-actions">
+                            <div class="mat-table__actions">
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Admin/Profiles/Formats?id=@p.Id" aria-label="@L["Profiles.FormatsNamed", p.Name]" data-tip="@L["Profiles.Tab.Formats"]">@Ui.Icon("filter")</a>
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Admin/Profiles/Edit?id=@p.Id" aria-label="@L["Common.EditNamed", p.Name]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </md-table>
+    }
+
+    <partial name="_Pager" model="Model.Pager" />
+
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="/Admin/Profiles/Edit">@Ui.Icon("plus")<span>@L["Profiles.New"]</span></a>
+    </div>
+</div>

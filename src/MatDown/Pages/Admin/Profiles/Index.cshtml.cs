@@ -1,0 +1,55 @@
+using MatDown.Data;
+using MatDown.Localization;
+using MatDown.Services;
+using MatDown.Services.Admin;
+using Microsoft.AspNetCore.Mvc;
+
+namespace MatDown.Pages.Admin.Profiles;
+
+/// <summary>The quality profiles (administrators): a toolbar (search, filter by media type, sort), the table with qualities, languages, minimum and formats, and "New profile" below.</summary>
+public sealed class IndexModel(AppDbContext db) : AppPageModel
+{
+    private const int PageSize = 25;
+
+    public ToolbarModel Toolbar { get; private set; } = null!;
+
+    public PagerModel Pager { get; private set; } = null!;
+
+    public IReadOnlyList<ProfileRow> Items { get; private set; } = [];
+
+    public async Task<IActionResult> OnGetAsync()
+    {
+        var search = ListQuery.Text(Request, "q");
+        var media = ListQuery.Text(Request, "media");
+        var sort = ListQuery.Text(Request, "sort") is { } s && s is "name" or "media" ? s : "name";
+        var desc = ListQuery.Descending(Request);
+        var page = ListQuery.Page(Request);
+        var list = await ProfileAdmin.ListAsync(db, UserId, new AdminCriteria(search, media, null, sort, desc, page, PageSize), HttpContext.RequestAborted);
+        if (list is null)
+        {
+            return NotFound();
+        }
+
+        Items = list.Items;
+        Toolbar = new ToolbarModel
+        {
+            Id = "profiles",
+            Action = "/Admin/Profiles",
+            Label = Text.T("Profiles.Title"),
+            Search = search,
+            SearchField = true,
+            SearchPlaceholder = Text.T("Profiles.Search"),
+            Filters = [new FilterField("media", Text.T("Categories.Col.Media"), AdminChoices.MediaFilter(), media)],
+            SortOptions = [new("name", Text.T("Common.Name")), new("media", Text.T("Categories.Col.Media"))],
+            Sort = sort,
+            Descending = desc,
+            DefaultSort = "name",
+            Total = list.Total,
+            Matching = list.Matching,
+            Noun = Text.T("Profiles.Many"),
+            NounOne = Text.T("Profiles.One"),
+        };
+        Pager = new PagerModel { Page = page, PageSize = PageSize, Total = list.Matching, Url = Toolbar.UrlWithPage };
+        return Page();
+    }
+}

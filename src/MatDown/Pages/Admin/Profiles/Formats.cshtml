@@ -1,0 +1,62 @@
+@page "/Admin/Profiles/Formats"
+@model MatDown.Pages.Admin.Profiles.FormatsModel
+@{
+    ViewData["Title"] = Model.Name;
+    ViewData["PageSub"] = L["Profiles.Formats.Sub"].Value;
+    ViewData["Tab"] = "formats";
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Profiles.Title"].Value, "/Admin/Profiles"), (Model.Name, $"/Admin/Profiles/Edit?id={Model.Id}"), (L["Profiles.Tab.Formats"].Value, null) };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<partial name="_ProfileTabs" model="(long?)Model.Id" />
+
+<form class="mat-list" method="post" asp-page="/Admin/Profiles/Formats" asp-route-id="@Model.Id">
+    @if (Model.Items.Count == 0)
+    {
+        <partial name="_Empty" model="@(new EmptyStateModel("filter", L["Profiles.Formats.Empty"].Value, L["Profiles.Formats.EmptyText"].Value, true, "/Admin/Formats/Edit", L["Formats.New"].Value))" />
+    }
+    else
+    {
+        <md-table caption="@L["Profiles.Tab.Formats"]">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Common.Name"]</th>
+                    <th scope="col" class="mat-hide-sm">@L["Formats.Col.Pattern"]</th>
+                    <th scope="col" class="mat-num mat-hide-md">@L["Formats.Col.DefaultScore"]</th>
+                    <th scope="col" class="mat-num">@L["Profiles.Formats.Score"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var f in Model.Items)
+                {
+                    <tr>
+                        <td data-label="@L["Common.Name"]">
+                            <a href="/Admin/Formats/Edit?id=@f.FormatId">@f.Name</a>
+                            @if (f.Negate)
+                            {
+                                <span class="mat-pill mat-pill--plain">@L["Formats.Negated"]</span>
+                            }
+                        </td>
+                        <td data-label="@L["Formats.Col.Pattern"]" class="mat-mono mat-hide-sm md-admin-example">@f.Pattern</td>
+                        <td data-label="@L["Formats.Col.DefaultScore"]" class="mat-num mat-mono mat-hide-md">@f.DefaultScore</td>
+                        <td data-label="@L["Profiles.Formats.Score"]" class="mat-num">
+                            <input class="mat-input mat-input--sm md-admin-score" type="number" name="Scores[@f.FormatId]" value="@f.Score" min="-100000" max="100000" step="1" inputmode="numeric"
+                                   aria-label="@L["Profiles.Formats.ScoreOf", f.Name]" />
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </md-table>
+        <p class="mat-hint">@L["Profiles.Formats.Hint"]</p>
+    }
+
+    <div class="mat-actions">
+        @if (Model.Items.Count > 0)
+        {
+            <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("save")<span>@L["Profiles.Formats.Save"]</span></button>
+        }
+        <a class="mat-btn mat-btn--secondary" href="/Admin/Profiles">@Ui.Icon("back")<span>@L["Common.Back"]</span></a>
+    </div>
+</form>
