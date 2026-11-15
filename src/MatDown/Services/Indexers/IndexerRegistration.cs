@@ -20,6 +20,10 @@ public static class IndexerRegistration
                 ConnectTimeout = TimeSpan.FromSeconds(15),
             });
 
+        services.AddSingleton<ISearchSource, NewznabSource>();
+        services.AddSingleton<ISearchSource, AnnasArchiveSource>();
+        services.AddSingleton<ISearchSource, InternetArchiveSource>();
+        services.AddSingleton<ISearchSource, YouTubeSource>();
         services.AddSingleton<SearchContext>();
         return services;
     }
