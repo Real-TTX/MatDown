@@ -15,8 +15,8 @@ const detect = debounce(async () => {
 
   try {
     const answer = await request('GET', `/live/detect?source=${encodeURIComponent(lines[0])}`);
-    const what = answer.name ? t('Js.Add.Detected', answer.name) : t('Js.Add.Unknown');
-    out.textContent = lines.length > 1 ? `${what} ${t('Js.Add.Lines', lines.length)}` : what;
+    const what = answer.name ? t('Add.Detected', answer.name) : t('Add.Unknown');
+    out.textContent = lines.length > 1 ? `${what} ${t('Add.Lines', lines.length)}` : what;
   } catch {
     out.textContent = '';
   }

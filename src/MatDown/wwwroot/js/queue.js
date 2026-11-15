@@ -100,7 +100,7 @@ async function act(action, ids, value) {
 
     await refresh();
   } catch (e) {
-    toast(e.body?.error || t('Js.Queue.Failed'), 'danger');
+    toast(e.body?.error || t('Queue.Failed'), 'danger');
   }
 }
 
@@ -127,21 +127,21 @@ root?.querySelector('[data-bulk-priority]')?.addEventListener('change', e => {
 });
 
 document.querySelector('[data-queue-pause]')?.addEventListener('click', async () => {
-  await post('/live/queue/pause', { minutes: null }, t('Js.Queue.Paused'));
+  await post('/live/queue/pause', { minutes: null }, t('Queue.Paused'));
 });
 
 document.querySelector('[data-queue-pause-for]')?.addEventListener('change', async e => {
   const minutes = Number(e.target.value);
   e.target.value = '';
-  if (minutes > 0) await post('/live/queue/pause', { minutes }, t('Js.Queue.PausedFor', minutes));
+  if (minutes > 0) await post('/live/queue/pause', { minutes }, t('Queue.PausedFor', minutes));
 });
 
 document.querySelector('[data-queue-resume]')?.addEventListener('click', async () => {
-  await post('/live/queue/resume', undefined, t('Js.Queue.Resumed'));
+  await post('/live/queue/resume', undefined, t('Queue.Resumed'));
 });
 
 document.querySelector('[data-speed-select]')?.addEventListener('change', async e => {
-  await post('/live/queue/speed', { kbps: Number(e.target.value) }, t('Js.Queue.LimitSet'));
+  await post('/live/queue/speed', { kbps: Number(e.target.value) }, t('Queue.LimitSet'));
 });
 
 document.querySelector('[data-speed-form]')?.addEventListener('submit', e => e.preventDefault());
@@ -153,7 +153,7 @@ async function post(url, body, message) {
     await refresh();
     document.dispatchEvent(new CustomEvent('md:status-changed'));
   } catch (e) {
-    toast(t('Js.Queue.Failed'), 'danger');
+    toast(t('Queue.Failed'), 'danger');
   }
 }
 
