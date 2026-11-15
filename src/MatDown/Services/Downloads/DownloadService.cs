@@ -66,6 +66,9 @@ public sealed record QueueRow(
     long? OwnerId,
     string? Error);
 
+/// <summary>A category as a choice.</summary>
+public sealed record CategoryChoice(long Id, string Name, MediaType MediaType, bool IsDefault, DownloadPriority Priority, PostProcessing PostProcessing);
+
 /// <summary>A row of the history.</summary>
 public sealed record HistoryRow(
     long Id,
@@ -661,6 +664,15 @@ public static partial class DownloadService
     public static Task<DownloadJob?> FindAsync(AppDbContext db, Actor actor, long id, CancellationToken ct = default)
         => db.DownloadJobs.AsNoTracking().Include(j => j.Category).FirstOrDefaultAsync(j => j.Id == id, ct);
 
+    /// <summary>The names around a download for its page: the indexer it came from, the library item it is for, the storage it went to.</summary>
+    public static async Task<(string? Indexer, string? LibraryItem, string? Storage)> DetailsAsync(AppDbContext db, DownloadJob job, CancellationToken ct = default)
+    {
+        var indexer = job.IndexerId is { } i ? await db.Indexers.IgnoreQueryFilters().Where(x => x.Id == i).Select(x => x.Name).FirstOrDefaultAsync(ct) : null;
+        var item = job.LibraryItemId is { } l ? await db.LibraryItems.IgnoreQueryFilters().Where(x => x.Id == l).Select(x => x.Title).FirstOrDefaultAsync(ct) : null;
+        var storage = job.StorageLocationId is { } s ? await db.StorageLocations.IgnoreQueryFilters().Where(x => x.Id == s).Select(x => x.Name).FirstOrDefaultAsync(ct) : null;
+        return (indexer, item, storage);
+    }
+
     /// <summary>Removes the history entries of a state (completed, failed or both) the actor may change. The files stay.</summary>
     public static async Task<Outcome<int>> ClearHistoryAsync(AppDbContext db, Actor actor, DownloadStatus? status, CancellationToken ct = default)
     {
@@ -685,6 +697,11 @@ public static partial class DownloadService
         await db.SaveChangesAsync(ct);
         return Outcome<int>.Success(count);
     }
+
+    /// <summary>The categories for a choice (forms, the SABnzbd API, MCP): every person may see them.</summary>
+    public static async Task<IReadOnlyList<CategoryChoice>> CategoriesAsync(AppDbContext db, CancellationToken ct = default)
+        => await db.Categories.AsNoTracking().OrderBy(c => c.SortOrder).ThenBy(c => c.Name)
+            .Select(c => new CategoryChoice(c.Id, c.Name, c.MediaType, c.IsDefault, c.Priority, c.PostProcessing)).ToListAsync(ct);
 
     // ---- helpers ----------------------------------------------------------------------------------------------------------------
 

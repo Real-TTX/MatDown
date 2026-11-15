@@ -1,0 +1,100 @@
+@page "/Downloads/History"
+@model MatDown.Pages.Downloads.HistoryModel
+@using MatDown.Services.Api
+@{
+    ViewData["Title"] = L["History.Title"].Value;
+    ViewData["NavKey"] = "history";
+    ViewData["PageSub"] = L["History.Sub"].Value;
+}
+
+<div class="mat-list" data-selectable>
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    <form method="post" id="history-form">
+        <div class="mat-bulk" data-bulk-bar hidden role="status">
+            <span class="mat-bulk__count">@Html.Raw(L["Lists.Selected", "<strong data-bulk-count>0</strong>"].Value)</span>
+            <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="Retry">@Ui.Icon("refresh")<span>@L["History.Retry"]</span></button>
+            <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm md-sep" asp-page-handler="Delete" data-confirm="@L["History.RemoveSelected.Confirm"]" data-confirm-ok="@L["History.Remove"]">@Ui.Icon("x")<span>@L["History.Remove"]</span></button>
+            <button type="submit" class="mat-btn mat-btn--danger mat-btn--sm" asp-page-handler="DeleteFiles" data-confirm="@L["History.RemoveFiles.Confirm"]" data-confirm-ok="@L["History.RemoveFiles"]">@Ui.Icon("trash")<span>@L["History.RemoveFiles"]</span></button>
+        </div>
+
+        @if (Model.Items.Count == 0)
+        {
+            var first = Model.Toolbar.Total == 0;
+            <partial name="_Empty" model="@(new EmptyStateModel("history", L[first ? "History.Empty" : "History.NoMatch"].Value, L[first ? "History.EmptyText" : "Lists.ChangeTools"].Value, false, null, null, Model.Toolbar.UrlReset()))" />
+        }
+        else
+        {
+            <md-table caption="@L["History.Title"]">
+                <thead>
+                    <tr>
+                        <th scope="col" class="mat-table__select"><input type="checkbox" data-select-all aria-label="@L["Lists.SelectAll"]" /></th>
+                        <th scope="col">@L["Common.Name"]</th>
+                        <th scope="col">@L["Common.Status"]</th>
+                        <th scope="col" class="mat-num mat-hide-sm">@L["History.Col.Size"]</th>
+                        <th scope="col" class="mat-hide-md">@L["History.Col.Done"]</th>
+                        <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var r in Model.Items)
+                    {
+                        var mine = Model.Actor.MayChange(r.OwnerId);
+                        <tr>
+                            <td data-label="@L["Lists.Select"]" class="mat-table__select">
+                                @if (mine)
+                                {
+                                    <input type="checkbox" name="Ids" value="@r.Id" data-select-row aria-label="@L["Lists.SelectNamed", r.Name]" />
+                                }
+                            </td>
+                            <td data-label="@L["Common.Name"]">
+                                <div class="md-cell">
+                                    <a class="md-cell__title" href="/Downloads/Item/@r.Id">@r.Name</a>
+                                    <small class="md-muted">@LiveEndpoints.KindName(r.Kind)@(r.Category is null ? "" : " · " + r.Category)</small>
+                                    @if (r.Status == DownloadStatus.Failed && r.Error is { } error)
+                                    {
+                                        <small class="md-danger">@error</small>
+                                    }
+                                    else if (r.StoragePath is { } where)
+                                    {
+                                        <small class="md-muted mat-mono md-path">@where</small>
+                                    }
+                                </div>
+                            </td>
+                            <td data-label="@L["Common.Status"]"><span class="mat-pill mat-pill--@LiveEndpoints.Tone(r.Status)">@LiveEndpoints.StatusName(r.Status)</span></td>
+                            <td data-label="@L["History.Col.Size"]" class="mat-num mat-mono mat-hide-sm">@Ui.Bytes(r.Size)@if (r.Seconds > 0) { <small class="md-muted md-block-line">@Ui.Speed(r.Size / Math.Max(1, r.Seconds)) · @Ui.Duration(r.Seconds)</small> }</td>
+                            <td data-label="@L["History.Col.Done"]" class="mat-mono mat-hide-md">@Dates.Stamp(r.Completed, Model.Zone)</td>
+                            <td class="mat-table__cell-actions">
+                                @if (mine)
+                                {
+                                    <div class="mat-table__actions">
+                                        @if (r.Status == DownloadStatus.Failed)
+                                        {
+                                            <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" asp-page-handler="Retry" name="Ids" value="@r.Id" aria-label="@L["History.RetryNamed", r.Name]" data-tip="@L["History.Retry"]">@Ui.Icon("refresh")</button>
+                                        }
+                                        <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm md-danger" asp-page-handler="Delete" name="Ids" value="@r.Id" aria-label="@L["History.RemoveNamed", r.Name]" data-tip="@L["History.Remove"]"
+                                                data-confirm="@L["History.Remove.Confirm", r.Name]" data-confirm-ok="@L["History.Remove"]">@Ui.Icon("x")</button>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </md-table>
+        }
+    </form>
+
+    <partial name="_Pager" model="Model.Pager" />
+
+    @if (Model.Toolbar.Total > 0)
+    {
+        <div class="mat-actions">
+            <form method="post" asp-page-handler="Clear" asp-route-state="failed" class="md-inline">
+                <button type="submit" class="mat-btn mat-btn--secondary" data-confirm="@L["History.ClearFailed.Confirm"]" data-confirm-ok="@L["History.ClearFailed"]">@Ui.Icon("x-circle")<span>@L["History.ClearFailed"]</span></button>
+            </form>
+            <form method="post" asp-page-handler="Clear" asp-route-state="completed" class="md-inline md-sep">
+                <button type="submit" class="mat-btn mat-btn--danger" data-confirm="@L["History.ClearCompleted.Confirm"]" data-confirm-ok="@L["History.ClearCompleted"]">@Ui.Icon("broom")<span>@L["History.ClearCompleted"]</span></button>
+            </form>
+        </div>
+    }
+</div>

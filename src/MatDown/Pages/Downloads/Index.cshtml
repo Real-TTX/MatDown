@@ -1,0 +1,152 @@
+@page "/Downloads"
+@model MatDown.Pages.Downloads.IndexModel
+@using MatDown.Services.Api
+@{
+    ViewData["Title"] = L["Queue.Title"].Value;
+    ViewData["NavKey"] = "queue";
+    ViewData["PageSub"] = L["Queue.Sub"].Value;
+    var status = Model.Status;
+}
+
+@* the state of the queue: paused or running, the speed of the moment and the limit in force (queue.js keeps it current) *@
+<div class="mat-stats md-mb" data-queue-stats>
+    <div class="mat-stat @(status.Paused ? "mat-stat--warning" : "mat-stat--accent")">
+        @Ui.Icon(status.Paused ? "pause" : "download", "mat-stat__icon")
+        <span class="mat-stat__label">@L["Queue.State"]</span>
+        <span class="mat-stat__value" data-q-state>@(status.Paused ? L["Queue.Paused"].Value : status.Running > 0 ? Ui.Speed(status.Speed) : L["Queue.Idle"].Value)</span>
+    </div>
+    <div class="mat-stat">
+        @Ui.Icon("sliders", "mat-stat__icon")
+        <span class="mat-stat__label">@L["Queue.Limit"]</span>
+        <span class="mat-stat__value" data-q-limit>@(status.LimitInForceKbps > 0 ? Ui.Speed(status.LimitInForceKbps * 1024L) : L["Queue.NoLimit"].Value)</span>
+    </div>
+    <div class="mat-stat">
+        @Ui.Icon("list", "mat-stat__icon")
+        <span class="mat-stat__label">@L["Queue.Waiting"]</span>
+        <span class="mat-stat__value" data-q-queued>@status.Queued</span>
+    </div>
+    <div class="mat-stat">
+        @Ui.Icon("activity", "mat-stat__icon")
+        <span class="mat-stat__label">@L["Queue.Running"]</span>
+        <span class="mat-stat__value" data-q-running>@status.Running</span>
+    </div>
+</div>
+
+<div class="mat-list" data-selectable data-queue>
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    <div class="mat-bulk" data-bulk-bar hidden role="status">
+        <span class="mat-bulk__count">@Html.Raw(L["Lists.Selected", "<strong data-bulk-count>0</strong>"].Value)</span>
+        <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-bulk-action="resume">@Ui.Icon("play")<span>@L["Downloads.Resume"]</span></button>
+        <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-bulk-action="pause">@Ui.Icon("pause")<span>@L["Downloads.Pause"]</span></button>
+        <label class="mat-sr-only" for="q-bulk-priority">@L["Downloads.Priority"]</label>
+        <select class="mat-input mat-input--sm md-bulk-select" id="q-bulk-priority" data-bulk-priority>
+            <option value="">@L["Downloads.Priority"]…</option>
+            @foreach (var p in Enum.GetValues<DownloadPriority>().Reverse())
+            {
+                <option value="@p">@L["Downloads.Priority." + p]</option>
+            }
+        </select>
+        <button type="button" class="mat-btn mat-btn--danger mat-btn--sm md-sep" data-bulk-action="delete" data-confirm="@L["Queue.DeleteSelected.Confirm"]" data-confirm-ok="@L["Common.Delete"]">@Ui.Icon("trash")<span>@L["Common.Delete"]</span></button>
+    </div>
+
+    @if (Model.Items.Count == 0)
+    {
+        var first = Model.Toolbar.Total == 0;
+        <partial name="_Empty" model="@(new EmptyStateModel("download", L[first ? "Queue.Empty" : "Queue.NoMatch"].Value, L[first ? "Queue.EmptyText" : "Lists.ChangeTools"].Value, first, "/Downloads/Add", L["Downloads.Add"].Value, Model.Toolbar.UrlReset()))" />
+    }
+    else
+    {
+        <md-table caption="@L["Queue.Title"]">
+            <thead>
+                <tr>
+                    <th scope="col" class="mat-table__select"><input type="checkbox" data-select-all aria-label="@L["Lists.SelectAll"]" /></th>
+                    <th scope="col">@L["Common.Name"]</th>
+                    <th scope="col">@L["Common.Status"]</th>
+                    <th scope="col" class="md-col-progress">@L["Queue.Col.Progress"]</th>
+                    <th scope="col" class="mat-hide-sm">@L["Queue.Col.Speed"]</th>
+                    <th scope="col" class="mat-hide-md">@L["Downloads.Priority"]</th>
+                    <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in Model.Items)
+                {
+                    var percent = r.Status is DownloadStatus.Verifying or DownloadStatus.Extracting or DownloadStatus.Moving && r.StageShare is { } share ? (int)Math.Round(share * 100) : Ui.Percent(r.Downloaded, r.Total);
+                    var mine = Model.Actor.MayChange(r.OwnerId);
+                    <tr data-job="@r.Id" data-status="@r.Status">
+                        <td data-label="@L["Lists.Select"]" class="mat-table__select">
+                            @if (mine)
+                            {
+                                <input type="checkbox" data-select-row value="@r.Id" aria-label="@L["Lists.SelectNamed", r.Name]" />
+                            }
+                        </td>
+                        <td data-label="@L["Common.Name"]">
+                            <div class="md-cell">
+                                <a class="md-cell__title" href="/Downloads/Item/@r.Id">@r.Name</a>
+                                <small class="md-muted">@LiveEndpoints.KindName(r.Kind)@(r.Category is null ? "" : " · " + r.Category)<span data-q-detail>@(r.Detail is null ? "" : " · " + r.Detail)</span></small>
+                            </div>
+                        </td>
+                        <td data-label="@L["Common.Status"]"><span class="mat-pill mat-pill--@LiveEndpoints.Tone(r.Status)" data-q-status>@LiveEndpoints.StatusName(r.Status)</span></td>
+                        <td data-label="@L["Queue.Col.Progress"]" class="md-col-progress">
+                            <div class="md-progress">
+                                <div class="mat-meter mat-meter--sm" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@percent" aria-label="@L["Queue.Col.Progress"]" data-q-meter><div class="mat-meter__fill" data-value="@percent"></div></div>
+                                <small class="mat-mono md-muted"><span data-q-percent>@percent %</span> · <span data-q-size>@(r.Total > 0 ? $"{Ui.Bytes(r.Downloaded)} / {Ui.Bytes(r.Total)}" : Ui.Bytes(r.Downloaded))</span></small>
+                            </div>
+                        </td>
+                        <td data-label="@L["Queue.Col.Speed"]" class="mat-mono mat-hide-sm"><span data-q-speed>@(r.Speed > 0 ? Ui.Speed(r.Speed) : "–")</span><small class="md-muted md-block-line" data-q-eta>@(r.Eta is { } eta ? Ui.Duration(eta) : "")</small></td>
+                        <td data-label="@L["Downloads.Priority"]" class="mat-hide-md">@L["Downloads.Priority." + r.Priority]</td>
+                        <td class="mat-table__cell-actions">
+                            @if (mine)
+                            {
+                                <div class="mat-table__actions">
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-action="resume" data-id="@r.Id" aria-label="@L["Downloads.ResumeNamed", r.Name]" data-tip="@L["Downloads.Resume"]" hidden="@(r.Status != DownloadStatus.Paused)">@Ui.Icon("play")</button>
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" data-action="pause" data-id="@r.Id" aria-label="@L["Downloads.PauseNamed", r.Name]" data-tip="@L["Downloads.Pause"]" hidden="@(r.Status is DownloadStatus.Paused or > DownloadStatus.Downloading)">@Ui.Icon("pause")</button>
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mat-hide-sm" data-action="move" data-value="up" data-id="@r.Id" aria-label="@L["Queue.MoveUpNamed", r.Name]" data-tip="@L["Queue.MoveUp"]">@Ui.Icon("arrow-up")</button>
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm mat-hide-sm" data-action="move" data-value="down" data-id="@r.Id" aria-label="@L["Queue.MoveDownNamed", r.Name]" data-tip="@L["Queue.MoveDown"]">@Ui.Icon("arrow-down")</button>
+                                    <button type="button" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm md-danger" data-action="delete" data-id="@r.Id" aria-label="@L["Downloads.DeleteNamed", r.Name]" data-tip="@L["Common.Delete"]"
+                                            data-confirm="@L["Downloads.Delete.Confirm", r.Name]" data-confirm-ok="@L["Common.Delete"]">@Ui.Icon("trash")</button>
+                                </div>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </md-table>
+    }
+
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="/Downloads/Add">@Ui.Icon("plus")<span>@L["Downloads.Add"]</span></a>
+        @if (Model.IsAdmin)
+        {
+            <button type="button" class="mat-btn mat-btn--secondary" data-queue-resume hidden="@(!status.Paused)">@Ui.Icon("play")<span>@L["Queue.ResumeAll"]</span></button>
+            <button type="button" class="mat-btn mat-btn--secondary" data-queue-pause hidden="@status.Paused">@Ui.Icon("pause")<span>@L["Queue.PauseAll"]</span></button>
+            <label class="mat-sr-only" for="q-pause-for">@L["Queue.PauseFor"]</label>
+            <select class="mat-input md-inline-select" id="q-pause-for" data-queue-pause-for hidden="@status.Paused">
+                <option value="">@L["Queue.PauseFor"]…</option>
+                <option value="15">15 min</option>
+                <option value="30">30 min</option>
+                <option value="60">1 h</option>
+                <option value="180">3 h</option>
+                <option value="720">12 h</option>
+            </select>
+            <form class="md-speed-form" data-speed-form>
+                <label class="mat-sr-only" for="q-speed">@L["Queue.Limit"]</label>
+                <select class="mat-input md-inline-select" id="q-speed" name="kbps" data-speed-select aria-label="@L["Queue.Limit"]">
+                    @foreach (var kbps in new[] { 0, 512, 1024, 2048, 5120, 10240, 25600, 51200, 102400 })
+                    {
+                        <option value="@kbps" selected="@(status.SpeedLimitKbps == kbps)">@(kbps == 0 ? L["Queue.NoLimit"].Value : Ui.Speed(kbps * 1024L))</option>
+                    }
+                    @if (status.SpeedLimitKbps is > 0 and not (512 or 1024 or 2048 or 5120 or 10240 or 25600 or 51200 or 102400))
+                    {
+                        <option value="@status.SpeedLimitKbps" selected>@Ui.Speed(status.SpeedLimitKbps * 1024L)</option>
+                    }
+                </select>
+            </form>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/js/queue.js" asp-append-version="true" type="module"></script>
+}

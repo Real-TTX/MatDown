@@ -37,7 +37,7 @@
                             <tr>
                                 <td data-label="@L["Common.Name"]">@k.Name<small class="md-muted md-block-line">@Dates.Stamp(k.CreateDate, Model.Zone)@if (k.ExpiresDate is { } exp) { <span> · @L["ApiKeys.Until", Dates.Stamp(exp, Model.Zone)]</span> }</small></td>
                                 <td data-label="@L["ApiKeys.Starts"]" class="mat-mono mat-hide-sm">@(k.Prefix)…</td>
-                                <td data-label="@L["ApiKeys.Access"]"><span class="mat-pill @(k.CanWrite ? "mat-pill--warning" : "mat-pill--info")">@(k.CanWrite ? L["ApiKeys.Full"] : L["ApiKeys.ReadOnly"])</span></td>
+                                <td data-label="@L["ApiKeys.Access"]"><span class="mat-pill @(k.CanWrite ? "mat-pill--warn" : "mat-pill--info")">@(k.CanWrite ? L["ApiKeys.Full"] : L["ApiKeys.ReadOnly"])</span></td>
                                 <td data-label="@L["ApiKeys.LastUsed"]" class="mat-mono">@(k.LastUsedDate is null ? L["Common.Never"].Value : Dates.Stamp(k.LastUsedDate, Model.Zone))</td>
                                 <td class="mat-table__cell-actions">
                                     <div class="mat-table__actions">

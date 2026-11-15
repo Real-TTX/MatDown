@@ -1,0 +1,145 @@
+@page "/Downloads/Item/{id:long}"
+@model MatDown.Pages.Downloads.ItemModel
+@using MatDown.Services.Api
+@{
+    var job = Model.Job;
+    ViewData["Title"] = job.Name;
+    ViewData["NavKey"] = Model.Finished ? "history" : "queue";
+    ViewData["Crumbs"] = new List<(string, string?)> { Model.Finished ? (L["History.Title"].Value, "/Downloads/History") : (L["Queue.Title"].Value, "/Downloads"), (job.Name, null) };
+    var p = Model.Progress;
+    var status = p?.Stage ?? job.Status;
+    var total = Math.Max(p?.Total ?? 0, job.TotalBytes);
+    var downloaded = p?.Downloaded ?? job.DownloadedBytes;
+}
+
+<md-tabs label="@L["Downloads.Tabs"]">
+    <md-tab href="/Downloads/Item/@job.Id" active="@(Model.Tab != "log")">@L["Downloads.Tab.General"]</md-tab>
+    <md-tab href="/Downloads/Item/@job.Id?tab=log" active="@(Model.Tab == "log")">@L["Downloads.Tab.Log"]</md-tab>
+</md-tabs>
+
+@if (Model.Tab == "log")
+{
+    <div class="mat-list">
+        @if (Model.Log.Count == 0)
+        {
+            <partial name="_Empty" model="@(new EmptyStateModel("list", L["Downloads.Log.Empty"].Value, L["Downloads.Log.EmptyText"].Value, false))" />
+        }
+        else
+        {
+            <md-table caption="@L["Downloads.Tab.Log"]">
+                <thead><tr><th scope="col">@L["Activity.Col.Date"]</th><th scope="col">@L["Downloads.Log.Stage"]</th><th scope="col">@L["Downloads.Log.Text"]</th></tr></thead>
+                <tbody>
+                    @foreach (var (date, stage, text) in Model.Log)
+                    {
+                        <tr>
+                            <td data-label="@L["Activity.Col.Date"]" class="mat-mono">@date</td>
+                            <td data-label="@L["Downloads.Log.Stage"]"><span class="mat-pill mat-pill--plain">@stage</span></td>
+                            <td data-label="@L["Downloads.Log.Text"]" class="md-break">@text</td>
+                        </tr>
+                    }
+                </tbody>
+            </md-table>
+        }
+    </div>
+}
+else
+{
+    <div class="mat-cols">
+        <div class="mat-col-12 mat-col-lg-7">
+            <div class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("info")@L["Downloads.Details"]</h2></div>
+                <div class="mat-card__body">
+                    <dl class="mat-kv">
+                        <dt>@L["Common.Status"]</dt>
+                        <dd><span class="mat-pill mat-pill--@LiveEndpoints.Tone(status)">@LiveEndpoints.StatusName(status)</span>@if (p?.Detail is { } detail) { <span class="md-muted"> · @detail</span> }</dd>
+                        @if (job.Error is { } error)
+                        {
+                            <dt>@L["Downloads.Error"]</dt><dd class="md-danger">@error</dd>
+                        }
+                        <dt>@L["Downloads.Field.Kind"]</dt><dd>@LiveEndpoints.KindName(job.Kind)</dd>
+                        <dt>@L["Downloads.Field.Source"]</dt><dd class="mat-mono md-break">@job.Source</dd>
+                        <dt>@L["Downloads.Field.Category"]</dt><dd>@(job.Category?.Name ?? L["Downloads.Field.Category.None"].Value)</dd>
+                        <dt>@L["Downloads.Priority"]</dt><dd>@L["Downloads.Priority." + job.Priority]</dd>
+                        <dt>@L["Queue.Col.Progress"]</dt>
+                        <dd>
+                            <div class="md-progress">
+                                <div class="mat-meter mat-meter--sm" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@Ui.Percent(downloaded, total)" aria-label="@L["Queue.Col.Progress"]"><div class="mat-meter__fill" data-value="@Ui.Percent(downloaded, total)"></div></div>
+                                <small class="mat-mono md-muted">@Ui.Bytes(downloaded)@(total > 0 ? " / " + Ui.Bytes(total) : "")@if (p is { Speed: > 0 }) { <span> · @Ui.Speed(p.Speed)</span> }</small>
+                            </div>
+                        </dd>
+                        @if (job.MissingBytes > 0)
+                        {
+                            <dt>@L["Downloads.Missing"]</dt><dd class="mat-mono">@Ui.Bytes(job.MissingBytes)</dd>
+                        }
+                        @if (job.ReleaseTitle is { } release)
+                        {
+                            <dt>@L["Downloads.Release"]</dt><dd class="mat-mono md-break">@release@if (job.Quality is { } q) { <span class="mat-pill mat-pill--plain md-sep">@q</span> }@if (job.Score is { } score) { <span class="mat-pill mat-pill--accent md-sep">@L["Search.Score"] @score</span> }</dd>
+                        }
+                        @if (Model.IndexerName is { } indexer)
+                        {
+                            <dt>@L["Indexers.Title"]</dt><dd>@indexer</dd>
+                        }
+                        @if (Model.LibraryTitle is { } item)
+                        {
+                            <dt>@L["Library.Title"]</dt><dd><a href="/Library/Edit?id=@job.LibraryItemId">@item</a></dd>
+                        }
+                        @if (job.StoragePath is { } path && Model.Finished)
+                        {
+                            <dt>@L["Downloads.Where"]</dt><dd class="mat-mono md-break">@(Model.StorageName is { } storage ? $"{storage}: /{path}" : $"/downloads/complete/{path}")</dd>
+                        }
+                        <dt>@L["Downloads.Added"]</dt><dd class="mat-mono">@Dates.Stamp(job.CreateDate, Model.Zone) · @job.AddedBy</dd>
+                        @if (job.StartedDate is { } started)
+                        {
+                            <dt>@L["Downloads.Started"]</dt><dd class="mat-mono">@Dates.Stamp(started, Model.Zone)</dd>
+                        }
+                        @if (job.CompletedDate is { } completed)
+                        {
+                            <dt>@L["History.Col.Done"]</dt><dd class="mat-mono">@Dates.Stamp(completed, Model.Zone)@if (job.DownloadSeconds > 0) { <span> · @Ui.Duration(job.DownloadSeconds) · @Ui.Speed(job.DownloadedBytes / Math.Max(1, job.DownloadSeconds))</span> }</dd>
+                        }
+                    </dl>
+                </div>
+            </div>
+
+            @if (Model.CanChange)
+            {
+                <form method="post" asp-page-handler="Action" class="mat-actions">
+                    @if (job.Status == DownloadStatus.Paused)
+                    {
+                        <button type="submit" name="action" value="resume" class="mat-btn mat-btn--primary">@Ui.Icon("play")<span>@L["Downloads.Resume"]</span></button>
+                    }
+                    else if (job.Status is DownloadStatus.Queued or DownloadStatus.Fetching or DownloadStatus.Downloading)
+                    {
+                        <button type="submit" name="action" value="pause" class="mat-btn mat-btn--secondary">@Ui.Icon("pause")<span>@L["Downloads.Pause"]</span></button>
+                    }
+                    else if (job.Status == DownloadStatus.Failed)
+                    {
+                        <button type="submit" name="action" value="retry" class="mat-btn mat-btn--primary">@Ui.Icon("refresh")<span>@L["History.Retry"]</span></button>
+                    }
+                    <button type="submit" name="action" value="delete" class="mat-btn mat-btn--secondary md-sep" data-confirm="@L["Downloads.Delete.Confirm", job.Name]" data-confirm-ok="@L["Common.Delete"]">@Ui.Icon("x")<span>@L["History.Remove"]</span></button>
+                    @if (job.Status == DownloadStatus.Completed)
+                    {
+                        <button type="submit" name="action" value="delete-files" class="mat-btn mat-btn--danger" data-confirm="@L["History.RemoveFiles.Confirm"]" data-confirm-ok="@L["History.RemoveFiles"]">@Ui.Icon("trash")<span>@L["History.RemoveFiles"]</span></button>
+                    }
+                </form>
+            }
+        </div>
+
+        @if (Model.CanChange && !Model.Finished)
+        {
+            <div class="mat-col-12 mat-col-lg-5">
+                <form class="mat-form" method="post" novalidate>
+                    <div class="mat-card">
+                        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("edit")@L["Downloads.Change"]</h2></div>
+                        <div class="mat-card__body mat-form">
+                            <md-field name="Name" label="@L["Common.Name"]" value="@Model.Name" maxlength="500" required />
+                            <md-field name="CategoryId" kind="select" label="@L["Downloads.Field.Category"]" value="@(Model.CategoryId?.ToString() ?? "0")" options="Model.Categories" />
+                            <md-field name="PostProcessing" kind="select" label="@L["Downloads.Field.Post"]" value="@Model.PostProcessing" options="Model.PostProcessings" />
+                            <md-field name="Password" kind="password" label="@L["Downloads.Field.Password"]" value="@string.Empty" optional autocomplete="off" hint="@L[job.PasswordProtected is null ? "Downloads.Field.Password.Hint" : "Downloads.Field.Password.Stored"]" />
+                        </div>
+                    </div>
+                    <md-buttons save="@L["Common.Save"]" back="/Downloads" />
+                </form>
+            </div>
+        }
+    </div>
+}

@@ -1,0 +1,56 @@
+@page "/Downloads/Add"
+@model MatDown.Pages.Downloads.AddModel
+@{
+    ViewData["Title"] = L["Downloads.Add"].Value;
+    ViewData["NavKey"] = "add";
+    ViewData["Width"] = "narrow";
+    ViewData["PageSub"] = L["Downloads.Add.Sub"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Queue.Title"].Value, "/Downloads"), (L["Downloads.Add"].Value, null) };
+}
+
+<form class="mat-form" method="post" enctype="multipart/form-data" novalidate data-add-form>
+    <partial name="_FormSummary" model="ViewData.ModelState" />
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("download")@L["Downloads.Add.What"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="Source" kind="textarea" label="@L["Downloads.Field.Source"]" value="@Model.Source" rows="4" mono autofocus optional
+                      placeholder="@L["Downloads.Field.Source.Placeholder"]" hint="@L["Downloads.Field.Source.Hint", AddModel.MaxLines]" />
+            <p class="mat-hint md-detect" data-detect-out aria-live="polite"></p>
+
+            <div class="mat-field">
+                <span class="mat-label" id="nzb-label">@L["Downloads.Field.Nzb"] <span class="mat-label__optional">@L["Common.Optional"]</span></span>
+                <div class="mat-upload" data-upload data-max-size="104857600" data-max-files="50" aria-labelledby="nzb-label">
+                    <input class="mat-upload__input" type="file" name="Files" accept=".nzb" multiple aria-labelledby="nzb-label" />
+                </div>
+                <p class="mat-hint">@L["Downloads.Field.Nzb.Hint"]</p>
+            </div>
+
+            <md-field name="Kind" kind="select" label="@L["Downloads.Field.Kind"]" value="@Model.Kind" options="Model.Kinds" hint="@L["Downloads.Field.Kind.Hint"]" />
+        </div>
+    </div>
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("tag")@L["Downloads.Add.Where"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="CategoryId" kind="select" label="@L["Downloads.Field.Category"]" value="@Model.CategoryId?.ToString()" options="Model.Categories" hint="@L["Downloads.Field.Category.Hint"]" />
+            <md-field name="Priority" kind="select" label="@L["Downloads.Priority"]" value="@(Model.Priority?.ToString() ?? nameof(DownloadPriority.Normal))" options="Model.Priorities" />
+            <md-field name="Name" label="@L["Downloads.Field.Name"]" value="@Model.Name" maxlength="500" optional hint="@L["Downloads.Field.Name.Hint"]" />
+        </div>
+    </div>
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("wrench")@L["Downloads.Add.After"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="PostProcessing" kind="select" label="@L["Downloads.Field.Post"]" value="@Model.PostProcessing" options="Model.PostProcessings" hint="@L["Downloads.Field.Post.Hint"]" />
+            <md-field name="Password" kind="password" label="@L["Downloads.Field.Password"]" value="@string.Empty" optional autocomplete="off" hint="@L["Downloads.Field.Password.Hint"]" />
+            <md-field name="Paused" kind="switch" label="@L["Downloads.Field.Paused"]" value="@Model.Paused.ToString()" />
+        </div>
+    </div>
+
+    <md-buttons save="@L["Downloads.Add.Submit"]" save-icon="plus" back="/Downloads" />
+</form>
+
+@section Scripts {
+    <script src="~/js/add.js" asp-append-version="true" type="module"></script>
+}
