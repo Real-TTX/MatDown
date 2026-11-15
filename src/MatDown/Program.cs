@@ -213,6 +213,9 @@ app.UseAuthentication();
 app.UseRequestLocalization();
 app.UseAuthorization();
 
+// The programs (the API, the SABnzbd API, the MCP server) sign in with an API key, checked before their endpoints.
+app.UseApiKeys();
+
 // The language switch (EN / DE): the cookie for the pages without an account, and the account of a signed-in person.
 app.MapPost("/language", async (HttpContext http, CurrentUser me, AppDbContext db, Microsoft.AspNetCore.Antiforgery.IAntiforgery anti) =>
 {
