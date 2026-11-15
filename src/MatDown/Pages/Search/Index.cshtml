@@ -1,0 +1,156 @@
+@page "/Search"
+@model MatDown.Pages.Search.IndexModel
+@using MatDown.Services.Api
+@using MatDown.Services.Indexers
+@{
+    ViewData["Title"] = L["Search.Title"].Value;
+    ViewData["NavKey"] = "search";
+    ViewData["PageSub"] = Model.ItemTitle is { } forItem ? L["Search.ForItem", forItem].Value : L["Search.Sub"].Value;
+    var results = Model.Results;
+    var now = DateTime.UtcNow;
+}
+
+@* the search: the text, what is looked for, the profile that ranks and the indexers asked (a toolbar of its own: it asks the indexers, it does not filter a list) *@
+<form class="mat-card md-search-form" method="get" action="/Search" role="search">
+    <div class="mat-card__body">
+        @if (Model.Item is { } item)
+        {
+            <input type="hidden" name="item" value="@item" />
+        }
+        <div class="md-search-row">
+            <div class="mat-field md-search-row__text">
+                <label class="mat-label" for="search-q">@L["Search.Text"]</label>
+                <input class="mat-input" type="search" id="search-q" name="q" value="@Model.Q" required autofocus placeholder="@L["Search.Placeholder"]" />
+            </div>
+            <md-field name="type" kind="select" label="@L["Search.Type"]" value="@(Model.Type ?? string.Empty)" options="Model.Types" />
+            <md-field name="profile" kind="select" label="@L["Search.Profile"]" value="@(Model.Profile?.ToString() ?? string.Empty)" options="Model.Profiles" />
+            <md-field name="indexer" kind="select" label="@L["Indexers.Title"]" value="@(Model.Indexer?.ToString() ?? string.Empty)" options="Model.Indexers" />
+        </div>
+        <div class="mat-btn-row mat-btn-row--plain">
+            <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("search")<span>@L["Search.Run"]</span></button>
+        </div>
+    </div>
+</form>
+
+@if (!Model.HasIndexers)
+{
+    <div class="mat-alert mat-alert--info md-mt" role="status">@Ui.Icon("info")<div class="mat-alert__body">@L["Search.NoIndexers"] @if (Model.IsAdmin) { <a href="/Admin/Indexers/Edit">@L["Search.AddIndexer"]</a> }</div></div>
+}
+
+@if (results is not null)
+{
+    @* how every indexer did *@
+    <div class="md-outcomes" aria-label="@L["Search.Outcomes"]">
+        @foreach (var o in results.Indexers)
+        {
+            if (o.Error is { } error)
+            {
+                <span class="mat-pill mat-pill--error" title="@error">@Ui.Icon("x-circle")@o.Name · @error</span>
+            }
+            else
+            {
+                <span class="mat-pill mat-pill--plain">@o.Name · @o.Count · @((int)o.Took.TotalMilliseconds) ms</span>
+            }
+        }
+    </div>
+
+    <form method="post" asp-page-handler="Grab" asp-route-q="@Model.Q" asp-route-type="@Model.Type" asp-route-profile="@Model.Profile" asp-route-indexer="@Model.Indexer" asp-route-item="@Model.Item" asp-route-show="@Model.Show" id="grab-form">
+        <div class="mat-list">
+            <div class="mat-toolbar md-results-bar">
+                <span class="md-muted">@L["Search.Found", results.Releases.Count, results.Releases.Count(r => !r.Rejected)]</span>
+                @if (results.Releases.Any(r => r.Rejected))
+                {
+                    <a class="mat-btn mat-btn--ghost mat-btn--sm" href="/Search?q=@Uri.EscapeDataString(Model.Q ?? string.Empty)&type=@Model.Type&profile=@Model.Profile&indexer=@Model.Indexer&item=@Model.Item&show=@(Model.Show == "all" ? "" : "all")">@Ui.Icon(Model.Show == "all" ? "eye-off" : "eye")<span>@L[Model.Show == "all" ? "Search.HideRefused" : "Search.ShowRefused"]</span></a>
+                }
+                <div class="md-results-bar__category">
+                    <label class="mat-label" for="grab-category">@L["Search.GrabInto"]</label>
+                    <select class="mat-input mat-input--sm" id="grab-category" name="category">
+                        @foreach (var c in Model.Categories)
+                        {
+                            <option value="@c.Value" selected="@(Model.DefaultCategory?.ToString() == c.Value)">@c.Label</option>
+                        }
+                    </select>
+                </div>
+            </div>
+
+            @if (Model.Shown.Count == 0)
+            {
+                <partial name="_Empty" model="@(new EmptyStateModel("search", L["Search.NothingFound"].Value, L["Search.NothingFoundText"].Value, false))" />
+            }
+            else
+            {
+                <md-table caption="@L["Search.Results"]">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Search.Release"]</th>
+                            <th scope="col" class="mat-hide-md">@L["Indexers.Title"]</th>
+                            <th scope="col" class="mat-num mat-hide-sm">@L["History.Col.Size"]</th>
+                            <th scope="col" class="mat-hide-sm">@L["Search.Age"]</th>
+                            <th scope="col" class="mat-num">@L["Search.Score"]</th>
+                            <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Shown)
+                        {
+                            var rel = r.Release;
+                            var parsed = r.Parsed;
+                            <tr class="@(r.Rejected ? "md-refused" : null)">
+                                <td data-label="@L["Search.Release"]">
+                                    <div class="md-cell">
+                                        @if (rel.InfoUrl is { } info)
+                                        {
+                                            <a class="md-cell__title md-break" href="@info" target="_blank" rel="noopener noreferrer">@rel.Title</a>
+                                        }
+                                        else
+                                        {
+                                            <span class="md-cell__title md-break">@rel.Title</span>
+                                        }
+                                        <span class="md-chips">
+                                            <span class="mat-tag">@LiveEndpoints.KindName(rel.DownloadKind)</span>
+                                            @foreach (var chip in new[] { parsed.Quality, parsed.Source, parsed.Codec, parsed.Hdr, parsed.Audio, rel.Format is { } f && f != parsed.Quality ? f : null }.Where(c => !string.IsNullOrEmpty(c)))
+                                            {
+                                                <span class="mat-tag">@chip</span>
+                                            }
+                                            @foreach (var language in parsed.Languages.Concat(rel.Language is { } l ? [l] : Array.Empty<string>()).Distinct())
+                                            {
+                                                <span class="mat-tag">@language</span>
+                                            }
+                                            @if (rel.Author is { } author)
+                                            {
+                                                <small class="md-muted">@author@(rel.Year is { } y ? $" · {y}" : "")</small>
+                                            }
+                                        </span>
+                                    </div>
+                                </td>
+                                <td data-label="@L["Indexers.Title"]" class="mat-hide-md">@rel.IndexerName@if (rel.Grabs is { } grabs) { <small class="md-muted md-block-line">@L["Search.Grabs", grabs]</small> }</td>
+                                <td data-label="@L["History.Col.Size"]" class="mat-num mat-mono mat-hide-sm">@(rel.Size > 0 ? Ui.Bytes(rel.Size) : "–")</td>
+                                <td data-label="@L["Search.Age"]" class="mat-mono mat-hide-sm">@(rel.PublishDate is { } d ? Ui.Duration((long)(now - d).TotalSeconds) : "–")</td>
+                                <td data-label="@L["Search.Score"]" class="mat-num">
+                                    <details class="md-score">
+                                        <summary><span class="mat-pill @(r.Rejected ? "mat-pill--error" : r.Score > 0 ? "mat-pill--accent" : "mat-pill--plain")">@(r.Rejected ? L["Search.Refused"].Value : r.Score.ToString(System.Globalization.CultureInfo.InvariantCulture))</span></summary>
+                                        <ul class="md-score__reasons">
+                                            @foreach (var reason in r.Reasons)
+                                            {
+                                                <li class="@(reason.Rejects ? "md-danger" : null)"><span>@reason.Text</span> <span class="mat-mono">@(reason.Points > 0 ? "+" : "")@reason.Points</span></li>
+                                            }
+                                            @if (r.Reasons.Count == 0)
+                                            {
+                                                <li class="md-muted">@L["Search.NoReasons"]</li>
+                                            }
+                                        </ul>
+                                    </details>
+                                </td>
+                                <td class="mat-table__cell-actions">
+                                    <div class="mat-table__actions">
+                                        <button type="submit" class="mat-btn @(r.Rejected ? "mat-btn--secondary" : "mat-btn--primary") mat-btn--sm" name="release" value="@rel.Id|@r.Score" aria-label="@L["Search.GrabNamed", rel.Title]">@Ui.Icon("download")<span class="mat-hide-sm">@L["Search.Grab"]</span></button>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </md-table>
+            }
+        </div>
+    </form>
+}

@@ -1,0 +1,105 @@
+@page "/Library"
+@model MatDown.Pages.Library.IndexModel
+@using MatDown.Services.Library
+@{
+    ViewData["Title"] = L["Library.Title"].Value;
+    ViewData["PageSub"] = L["Library.Sub"].Value;
+}
+
+<div class="mat-list" data-selectable>
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    <form method="post" id="library-form">
+        <div class="mat-bulk" data-bulk-bar hidden role="status">
+            <span class="mat-bulk__count">@Html.Raw(L["Lists.Selected", "<strong data-bulk-count>0</strong>"].Value)</span>
+            <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="Monitor" asp-route-on="true">@Ui.Icon("eye")<span>@L["Library.Monitor"]</span></button>
+            <button type="submit" class="mat-btn mat-btn--secondary mat-btn--sm" asp-page-handler="Monitor" asp-route-on="false">@Ui.Icon("eye-off")<span>@L["Library.Unmonitor"]</span></button>
+        </div>
+
+        @if (Model.List.Items.Count == 0)
+        {
+            var first = Model.Toolbar.Total == 0;
+            <partial name="_Empty" model="@(new EmptyStateModel("book", L[first ? "Library.Empty" : "Library.NoMatch"].Value, L[first ? "Library.EmptyText" : "Lists.ChangeTools"].Value, first, "/Library/Edit", L["Library.Add"].Value, Model.Toolbar.UrlReset()))" />
+        }
+        else if (Model.View == "covers")
+        {
+            <ul class="md-covers" aria-label="@L["Library.Title"]">
+                @foreach (var i in Model.List.Items)
+                {
+                    <li class="md-cover">
+                        <a class="md-cover__link" href="/Library/Edit?id=@i.Id">
+                            @if (i.CoverUrl is { } cover)
+                            {
+                                <img class="md-cover__img" src="@cover" alt="" loading="lazy" referrerpolicy="no-referrer" />
+                            }
+                            else
+                            {
+                                <span class="md-cover__img md-cover__img--none">@Ui.Icon(LibraryUi.Icon(i.MediaType, i.Subscription))</span>
+                            }
+                            <span class="md-cover__title">@i.Title</span>
+                            <small class="md-muted">@i.Creator@(i.Year is { } y ? $" · {y}" : "")</small>
+                            <span class="mat-pill mat-pill--@LibraryUi.Tone(i.Status) md-cover__state">@L["Library.Status." + i.Status]</span>
+                        </a>
+                    </li>
+                }
+            </ul>
+        }
+        else
+        {
+            <md-table caption="@L["Library.Title"]">
+                <thead>
+                    <tr>
+                        <th scope="col" class="mat-table__select"><input type="checkbox" data-select-all aria-label="@L["Lists.SelectAll"]" /></th>
+                        <th scope="col">@L["Library.Col.Title"]</th>
+                        <th scope="col" class="mat-hide-sm">@L["Library.Col.Type"]</th>
+                        <th scope="col">@L["Common.Status"]</th>
+                        <th scope="col" class="mat-num mat-hide-md">@L["Library.Col.Files"]</th>
+                        <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var i in Model.List.Items)
+                    {
+                        var mine = Model.Actor.MayChange(i.OwnerId);
+                        <tr>
+                            <td data-label="@L["Lists.Select"]" class="mat-table__select">
+                                @if (mine)
+                                {
+                                    <input type="checkbox" name="Ids" value="@i.Id" data-select-row aria-label="@L["Lists.SelectNamed", i.Title]" />
+                                }
+                            </td>
+                            <td data-label="@L["Library.Col.Title"]">
+                                <div class="md-cell md-cell--icon">
+                                    @Ui.Icon(LibraryUi.Icon(i.MediaType, i.Subscription), i.Monitored ? "md-cell__icon" : "md-cell__icon md-muted")
+                                    <div>
+                                        <a class="md-cell__title" href="/Library/Edit?id=@i.Id">@i.Title</a>
+                                        <small class="md-muted md-block-line">@i.Creator@(i.Year is { } y ? $" · {y}" : "")@(i.Monitored ? "" : " · " + L["Library.NotMonitored"].Value)</small>
+                                    </div>
+                                </div>
+                            </td>
+                            <td data-label="@L["Library.Col.Type"]" class="mat-hide-sm">@(i.Subscription ? L["Library.Subscription"].Value : L["MediaType." + i.MediaType].Value)</td>
+                            <td data-label="@L["Common.Status"]"><span class="mat-pill mat-pill--@LibraryUi.Tone(i.Status)">@L["Library.Status." + i.Status]</span></td>
+                            <td data-label="@L["Library.Col.Files"]" class="mat-num mat-mono mat-hide-md">@i.Files@if (i.Bytes > 0) { <small class="md-muted md-block-line">@Ui.Bytes(i.Bytes)</small> }</td>
+                            <td class="mat-table__cell-actions">
+                                <div class="mat-table__actions">
+                                    @if (!i.Subscription)
+                                    {
+                                        <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Search?item=@i.Id&q=@Uri.EscapeDataString(i.Title + (i.Creator is { } c ? " " + c : ""))" aria-label="@L["Library.SearchNamed", i.Title]" data-tip="@L["Library.SearchReleases"]">@Ui.Icon("search")</a>
+                                    }
+                                    <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Library/Edit?id=@i.Id" aria-label="@L["Common.EditNamed", i.Title]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </md-table>
+        }
+    </form>
+
+    <partial name="_Pager" model="Model.Pager" />
+
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="/Library/Edit">@Ui.Icon("plus")<span>@L["Library.Add"]</span></a>
+        <a class="mat-btn mat-btn--secondary" href="/Library/Edit?subscription=1">@Ui.Icon("tv")<span>@L["Library.AddSubscription"]</span></a>
+    </div>
+</div>

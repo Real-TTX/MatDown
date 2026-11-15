@@ -1,0 +1,130 @@
+@page "/Dashboard"
+@model MatDown.Pages.DashboardModel
+@using MatDown.Services.Api
+@{
+    ViewData["Title"] = L["Dashboard.Title"].Value;
+    ViewData["NavKey"] = "overview";
+    ViewData["PageSub"] = L["Dashboard.Hello", Model.Name].Value;
+    var c = Model.Counts;
+    var s = Model.Status;
+}
+
+<div class="mat-stats md-mb">
+    <a class="mat-stat @(s.Paused ? "mat-stat--warning" : "mat-stat--accent")" href="/Downloads">
+        @Ui.Icon(s.Paused ? "pause" : "download", "mat-stat__icon")
+        <span class="mat-stat__label">@L["Queue.State"]</span>
+        <span class="mat-stat__value">@(s.Paused ? L["Queue.Paused"].Value : s.Running > 0 ? Ui.Speed(s.Speed) : L["Queue.Idle"].Value)</span>
+    </a>
+    <a class="mat-stat" href="/Downloads">
+        @Ui.Icon("list", "mat-stat__icon")
+        <span class="mat-stat__label">@L["Queue.Title"]</span>
+        <span class="mat-stat__value">@(c.Queued + c.Running)</span>
+    </a>
+    <a class="mat-stat mat-stat--success" href="/Downloads/History?state=completed">
+        @Ui.Icon("check-circle", "mat-stat__icon")
+        <span class="mat-stat__label">@L["System.Completed7"]</span>
+        <span class="mat-stat__value">@c.CompletedLast7Days</span>
+    </a>
+    <a class="mat-stat @(c.FailedLast7Days > 0 ? "mat-stat--danger" : "")" href="/Downloads/History?state=failed">
+        @Ui.Icon("x-circle", "mat-stat__icon")
+        <span class="mat-stat__label">@L["System.Failed7"]</span>
+        <span class="mat-stat__value">@c.FailedLast7Days</span>
+    </a>
+    <div class="mat-stat">
+        @Ui.Icon("hard-drive", "mat-stat__icon")
+        <span class="mat-stat__label">@L["System.Downloaded7"]</span>
+        <span class="mat-stat__value">@Ui.Bytes(c.DownloadedBytesLast7Days)</span>
+    </div>
+    <a class="mat-stat" href="/Library?status=Wanted">
+        @Ui.Icon("star", "mat-stat__icon")
+        <span class="mat-stat__label">@L["Library.Wanted"]</span>
+        <span class="mat-stat__value">@c.Wanted</span>
+    </a>
+</div>
+
+<div class="mat-cols">
+    <div class="mat-col-12 mat-col-lg-7">
+        @* add at once: the address goes to the page "Add" with everything else *@
+        <form class="mat-card" method="get" action="/Downloads/Add">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("plus")@L["Downloads.Add"]</h2></div>
+            <div class="mat-card__body">
+                <div class="md-quickadd">
+                    <label class="mat-sr-only" for="quick-source">@L["Downloads.Field.Source"]</label>
+                    <input class="mat-input mat-mono" type="text" id="quick-source" name="source" placeholder="@L["Downloads.Field.Source.Placeholder"]" autocomplete="off" />
+                    <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("arrow-right")<span>@L["Dashboard.Continue"]</span></button>
+                </div>
+            </div>
+        </form>
+
+        <div class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("activity")@L["Dashboard.Now"]</h2><a class="mat-btn mat-btn--ghost mat-btn--sm" href="/Downloads">@L["Dashboard.AllQueue"]</a></div>
+            <div class="mat-card__body">
+                @if (Model.Running.Count == 0)
+                {
+                    <p class="md-muted">@L["Dashboard.NothingRunning"]</p>
+                }
+                else
+                {
+                    <ul class="mat-itemlist mat-itemlist--lines-inset" aria-label="@L["Dashboard.Now"]">
+                        @foreach (var r in Model.Running)
+                        {
+                            var percent = Ui.Percent(r.Downloaded, r.Total);
+                            <li class="mat-item">
+                                <a class="mat-item__main" href="/Downloads/Item/@r.Id">
+                                    <span class="mat-item__body">
+                                        <span class="mat-item__title">@r.Name</span>
+                                        <span class="mat-item__text"><span class="mat-pill mat-pill--@LiveEndpoints.Tone(r.Status)">@LiveEndpoints.StatusName(r.Status)</span> @percent % · @Ui.Bytes(r.Downloaded)@(r.Total > 0 ? " / " + Ui.Bytes(r.Total) : "")@(r.Speed > 0 ? " · " + Ui.Speed(r.Speed) : "")</span>
+                                        <span class="mat-meter mat-meter--sm" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="@percent" aria-label="@L["Queue.Col.Progress"]"><span class="mat-meter__fill" data-value="@percent"></span></span>
+                                    </span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="mat-col-12 mat-col-lg-5">
+        <div class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("history")@L["Dashboard.Recent"]</h2><a class="mat-btn mat-btn--ghost mat-btn--sm" href="/Downloads/History">@L["Dashboard.AllHistory"]</a></div>
+            <div class="mat-card__body">
+                @if (Model.Recent.Count == 0)
+                {
+                    <p class="md-muted">@L["History.Empty"]</p>
+                }
+                else
+                {
+                    <ul class="mat-itemlist mat-itemlist--lines-inset" aria-label="@L["Dashboard.Recent"]">
+                        @foreach (var h in Model.Recent)
+                        {
+                            <li class="mat-item">
+                                <a class="mat-item__main" href="/Downloads/Item/@h.Id">
+                                    <span class="mat-item__body">
+                                        <span class="mat-item__title">@h.Name</span>
+                                        <span class="mat-item__text"><span class="mat-pill mat-pill--@LiveEndpoints.Tone(h.Status)">@LiveEndpoints.StatusName(h.Status)</span> @Dates.Stamp(h.Completed, Model.Zone) · @Ui.Bytes(h.Size)</span>
+                                    </span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+
+        <div class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("server")@L["Locations.Title"]</h2></div>
+            <div class="mat-card__body">
+                <dl class="mat-kv">
+                    <dt>@L["Dashboard.Storages"]</dt><dd>@Model.Storages.Active</dd>
+                    <dt>@L["Locations.Unreachable"]</dt>
+                    <dd>@if (Model.Storages.Down.Count == 0) { <span class="mat-pill mat-pill--ok">@L["Dashboard.AllReachable"]</span> } else { <span class="mat-pill mat-pill--error">@string.Join(", ", Model.Storages.Down)</span> }</dd>
+                    <dt>@L["System.Free"]</dt><dd>@(c.FreeBytes <= 0 ? "–" : Ui.Bytes(c.FreeBytes))</dd>
+                    <dt>@L["Indexers.Title"]</dt><dd>@c.Indexers</dd>
+                    <dt>@L["Servers.Title"]</dt><dd>@c.Servers</dd>
+                    <dt>@L["Library.Subscriptions"]</dt><dd>@c.Subscriptions</dd>
+                </dl>
+            </div>
+        </div>
+    </div>
+</div>

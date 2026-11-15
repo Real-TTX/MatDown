@@ -20,7 +20,7 @@
 }
 else
 {
-    @* the same editor as the one of the drives (wwwroot/js/edit.js): the text comes with the page, locations.js saves it with the ETag it started from *@
+    @* the text comes with the page, locations.js saves it with the ETag it started from *@
     <div class="md-editor md-loc-editor" id="md-loc-editor" data-location="@Model.Id" data-path="@Model.Display" data-etag="@Model.ETag" data-can-edit="@(Model.CanEdit ? "true" : "false")">
         <div class="mat-toolbar md-editor__bar">
             @if (Model.CanEdit)

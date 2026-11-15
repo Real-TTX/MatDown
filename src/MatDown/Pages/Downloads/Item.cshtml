@@ -57,7 +57,7 @@ else
                             <dt>@L["Downloads.Error"]</dt><dd class="md-danger">@error</dd>
                         }
                         <dt>@L["Downloads.Field.Kind"]</dt><dd>@LiveEndpoints.KindName(job.Kind)</dd>
-                        <dt>@L["Downloads.Field.Source"]</dt><dd class="mat-mono md-break">@job.Source</dd>
+                        <dt>@L["Downloads.Field.Source"]</dt><dd class="mat-mono md-break">@GrabService.Display(job.Source)</dd>
                         <dt>@L["Downloads.Field.Category"]</dt><dd>@(job.Category?.Name ?? L["Downloads.Field.Category.None"].Value)</dd>
                         <dt>@L["Downloads.Priority"]</dt><dd>@L["Downloads.Priority." + job.Priority]</dd>
                         <dt>@L["Queue.Col.Progress"]</dt>

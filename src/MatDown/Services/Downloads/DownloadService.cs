@@ -664,6 +664,10 @@ public static partial class DownloadService
     public static Task<DownloadJob?> FindAsync(AppDbContext db, Actor actor, long id, CancellationToken ct = default)
         => db.DownloadJobs.AsNoTracking().Include(j => j.Category).FirstOrDefaultAsync(j => j.Id == id, ct);
 
+    /// <summary>Remembers the score a release had in the search it was grabbed from.</summary>
+    public static Task SetScoreAsync(AppDbContext db, long jobId, int score, CancellationToken ct = default)
+        => db.DownloadJobs.Where(j => j.Id == jobId).ExecuteUpdateAsync(s => s.SetProperty(j => j.Score, score), ct);
+
     /// <summary>The names around a download for its page: the indexer it came from, the library item it is for, the storage it went to.</summary>
     public static async Task<(string? Indexer, string? LibraryItem, string? Storage)> DetailsAsync(AppDbContext db, DownloadJob job, CancellationToken ct = default)
     {

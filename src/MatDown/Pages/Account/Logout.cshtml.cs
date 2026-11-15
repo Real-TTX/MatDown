@@ -12,7 +12,7 @@ namespace MatDown.Pages.Account;
 /// </summary>
 public sealed class LogoutModel(SessionService sessions, MatPlatformSettings platform) : PageModel
 {
-    public IActionResult OnGet() => LocalRedirect("/drive");
+    public IActionResult OnGet() => LocalRedirect("/Dashboard");
 
     public async Task<IActionResult> OnPostAsync()
     {

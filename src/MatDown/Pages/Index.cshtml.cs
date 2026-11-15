@@ -13,7 +13,7 @@ public sealed class IndexModel(AccountService accounts, CurrentUser me) : PageMo
     {
         if (me.IsAuthenticated)
         {
-            return LocalRedirect("/drive");
+            return LocalRedirect("/Dashboard");
         }
 
         RegistrationOpen = !await accounts.AnyUserAsync() || (await accounts.SettingsAsync()).RegistrationOpen;

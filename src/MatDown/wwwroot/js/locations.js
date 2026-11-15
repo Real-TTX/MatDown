@@ -1,8 +1,7 @@
-/* MatDown – a storage location (Pages/Locations/Index: /locations/{id}/{folder}) and its text editor (Pages/Locations/Edit): the explorer of the drives for a
+/* MatDown – a storage location (Pages/Locations/Index: /locations/{id}/{folder}) and its text editor (Pages/Locations/Edit): an explorer for a
    folder of the server or a share of another machine. Uploads (files and whole folders, by button and by drag & drop, each file streamed in one request, with
    progress and one question when names are taken), the menu of a row (also the right mouse button), the actions for the selection, the preview (with the
-   previous and next file), moving and copying inside the location and to another one, copying to My Drive or a shared drive and from the drives into the
-   folder, unzip, the properties with the rwx permissions, and the search below the folder (sent by the server as it is found, with a button to stop).
+   previous and next file), moving and copying inside the location and to another one, unzip, the properties with the rwx permissions, and the search below the folder (sent by the server as it is found, with a button to stop).
    Every change goes to /live/locations (business layer); the list is drawn by the server and loaded again after a change. */
 import { t, el, icon, request, toast, dialog, token, stamp, lang, uid, busy } from './util.js';
 
@@ -17,8 +16,6 @@ const ctx = root ? {
 } : null;
 
 if (root) {
-  // the menu "New" of the page (drive.js) does what was chosen in this folder; what a location cannot hold (documents of MatOffice) opens My Drive
-  window.mdExplorer = { canAdd: ctx.canEdit, create };
   flashAfterReload();
   wireRows();
   wireBulk();
@@ -125,7 +122,6 @@ function itemByPath(path) {
 
 async function create(what) {
   if (!ctx.canEdit || !['folder', 'files', 'dir'].includes(what)) {
-    location.assign('/drive?new=' + q(what));
     return;
   }
 
@@ -417,7 +413,6 @@ function rowMenu(item, anchor, x, y) {
     ctx.canEdit ? ['edit', t('Locations.Rename'), () => rename(item)] : null,
     ctx.canEdit ? ['folder-move', t('Locations.MoveTo'), () => pick('move', [item.path])] : null,
     ['copy', t('Locations.CopyTo'), () => pick('copy', [item.path])],
-    ['hard-drive', t('Locations.ToDrive'), () => toDrive([item.path])],
     ctx.canEdit && zip ? ['archive', t('Locations.Unzip'), () => act(live('unzip'), { path: item.path }, r => t('Locations.Unzipped', r.name), t('Locations.Busy.Unzipping'))] : null,
     '-',
     ['info', t('Locations.Properties'), () => properties(item.path)],
@@ -461,12 +456,10 @@ function wireBulk() {
       case 'download': download(paths); break;
       case 'move': pick('move', paths); break;
       case 'copy': pick('copy', paths); break;
-      case 'to-drive': toDrive(paths); break;
       case 'delete': remove(paths); break;
     }
   });
 
-  root.querySelector('[data-loc-from-drive]')?.addEventListener('click', e => { e.preventDefault(); fromDrive(); });
 }
 
 function wireTop() {
@@ -503,9 +496,9 @@ async function remove(paths) {
   await act(live('delete'), { paths }, r => t('Locations.Deleted', r.count), t('Locations.Busy.Deleting'));
 }
 
-// ---- pickers: a folder of a location, of a drive ----------------------------------------------------------------------------------
+// ---- pickers: a folder of a location -----------------------------------------------------------------------------------------------
 
-/** The common frame of the pickers: a select of the places (locations or drives), the path as crumbs, the list of the folder. */
+/** The common frame of the pickers: a select of the places (the locations), the path as crumbs, the list of the folder. */
 function picker({ places, placeLabel, current, start, rootIcon, load, row }) {
   const state = { place: current, path: start };
   const crumbs = el('nav', { class: 'md-picker__crumbs', 'aria-label': t('Locations.Picker.Where') });
@@ -565,64 +558,6 @@ async function pick(action, paths) {
     r => t(action === 'move' ? 'Locations.Moved' : 'Locations.Copied', r.count), t(action === 'move' ? 'Locations.Busy.Moving' : 'Locations.Busy.Copying'));
 }
 
-/** Copy entries into My Drive or a shared drive (a folder of it); the quota of the drive counts. */
-async function toDrive(paths) {
-  let drives;
-  try { drives = (await request('GET', '/live/drive/drives')).filter(d => d.canEdit); } catch (e) { toast(problem(e), 'danger'); return; }
-  if (!drives.length) { toast(t('Locations.NotAllowed'), 'danger'); return; }
-  const { state, body } = picker({
-    places: drives, placeLabel: t('Locations.Picker.Drive'), current: drives[0], start: [], rootIcon: 'hard-drive',
-    load: s => request('GET', `/live/drive/tree?driveId=${s.place.id}${s.path.length ? '&parentId=' + s.path[s.path.length - 1].id : ''}`),
-    row: (f, open) => folderRow(f, open),
-  });
-  const choice = await dialog({
-    title: t('Locations.ToDrive'), icon: 'hard-drive', body, size: 'md',
-    buttons: [{ label: t('Locations.CopyHere'), value: 'ok', kind: 'primary' }, { label: t('Locations.Cancel'), value: 'cancel' }],
-  });
-  if (choice !== 'ok') return;
-  const where = [state.place.name, ...state.path.map(p => p.name)].join(' › ');
-  const stop = busy(t('Locations.Busy.Copying'));
-  try {
-    const r = await request('POST', live('to-drive'), { paths, driveId: state.place.id, parentId: state.path.length ? state.path[state.path.length - 1].id : null });
-    stop();
-    toast(t('Locations.CopiedToDrive', r.count, where), 'success');
-  } catch (e) {
-    stop();
-    toast(problem(e), 'danger');
-  }
-}
-
-/** Copy files and folders of the drives into this folder: chosen one level at a time (the choice stays while browsing). */
-async function fromDrive() {
-  let drives;
-  try { drives = await request('GET', '/live/drive/drives'); } catch (e) { toast(problem(e), 'danger'); return; }
-  const chosen = new Map();
-  const count = el('p', { class: 'md-loc-chosen', role: 'status', 'aria-live': 'polite' });
-  const paint = () => { count.textContent = t('Locations.FromDrive.Chosen', chosen.size); };
-  paint();
-  const { body } = picker({
-    places: drives, placeLabel: t('Locations.Picker.Drive'), current: drives[0], start: [], rootIcon: 'hard-drive',
-    load: s => request('GET', `/live/locations/drive-items?driveId=${s.place.id}${s.path.length ? '&parentId=' + s.path[s.path.length - 1].id : ''}`),
-    row: (item, open) => {
-      const box = el('input', { type: 'checkbox', class: 'mat-check__input', checked: chosen.has(item.id), 'aria-label': t('Locations.SelectNamed', item.name) });
-      box.addEventListener('change', () => { if (box.checked) chosen.set(item.id, item.name); else chosen.delete(item.id); paint(); });
-      const fileIcon = el('span', { class: 'md-ficon md-ficon--' + (item.folder ? 'folder' : item.category) }, icon(item.folder ? 'folder' : iconOf(item.category)));
-      if (item.folder && item.colour) fileIcon.firstChild.setAttribute('data-colour', item.colour);
-      return el('li', { class: 'md-loc-pick' }, el('label', { class: 'md-loc-pick__check' }, box),
-        item.folder
-          ? el('button', { type: 'button', class: 'md-picker__item', onclick: open }, fileIcon, el('span', { text: item.name }), icon('chevron-right', 'md-picker__chev'))
-          : el('span', { class: 'md-loc-pick__file' }, fileIcon, el('span', { text: item.name }), el('small', { class: 'md-muted', text: bytes(item.size) })));
-    },
-  });
-  body.append(count);
-  const choice = await dialog({
-    title: t('Locations.FromDrive'), icon: 'hard-drive', body, size: 'md',
-    buttons: [{ label: t('Locations.CopyHere'), value: 'ok', kind: 'primary' }, { label: t('Locations.Cancel'), value: 'cancel' }],
-    validate: (form, value) => { if (value === 'ok' && !chosen.size) { count.textContent = t('Locations.FromDrive.None'); return false; } return true; },
-  });
-  if (choice !== 'ok') return;
-  await act(live('from-drive'), { ids: [...chosen.keys()], path: ctx.path }, r => t('Locations.CopiedFromDrive', r.count), t('Locations.Busy.Copying'));
-}
 
 // ---- properties -------------------------------------------------------------------------------------------------------------------
 

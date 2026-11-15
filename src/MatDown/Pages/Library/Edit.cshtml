@@ -1,0 +1,226 @@
+@page "/Library/Edit"
+@model MatDown.Pages.Library.EditModel
+@using MatDown.Services.Api
+@using MatDown.Services.Library
+@{
+    ViewData["Title"] = Model.PageTitle;
+    ViewData["NavKey"] = Model.Subscription ? "subscriptions" : "library";
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Library.Title"].Value, "/Library"), (Model.IsNew ? L["Common.New"].Value : Model.PageTitle, null) };
+    var item = Model.Item;
+}
+
+@if (!Model.IsNew)
+{
+    <md-tabs label="@L["Library.Tabs"]">
+        <md-tab href="/Library/Edit?id=@Model.Id" active="@(Model.Tab == "general")">@L["Library.Tab.General"]</md-tab>
+        <md-tab href="/Library/Edit?id=@Model.Id&tab=files" active="@(Model.Tab == "files")">@L["Library.Tab.Files"]@if (item is { Files.Count: > 0 }) { <span class="mat-badge">@item.Files.Count</span> }</md-tab>
+        <md-tab href="/Library/Edit?id=@Model.Id&tab=downloads" active="@(Model.Tab == "downloads")">@L["Library.Tab.Downloads"]</md-tab>
+    </md-tabs>
+}
+
+@if (Model.Tab == "files" && item is not null)
+{
+    <div class="mat-list">
+        @if (item.Files.Count == 0)
+        {
+            <partial name="_Empty" model="@(new EmptyStateModel("file", L["Library.Files.Empty"].Value, L["Library.Files.EmptyText"].Value, false))" />
+        }
+        else
+        {
+            <md-table caption="@L["Library.Tab.Files"]">
+                <thead><tr><th scope="col">@L["Library.Files.Path"]</th><th scope="col" class="mat-hide-sm">@L["Library.Files.Quality"]</th><th scope="col" class="mat-num">@L["History.Col.Size"]</th><th scope="col" class="mat-hide-md">@L["Library.Col.Added"]</th></tr></thead>
+                <tbody>
+                    @foreach (var f in item.Files.OrderByDescending(f => f.CreateDate))
+                    {
+                        <tr>
+                            <td data-label="@L["Library.Files.Path"]" class="mat-mono md-break">
+                                @if (f.StorageLocationId is { } loc)
+                                {
+                                    <a href="/locations/@loc/@(f.Path.Contains('/') ? f.Path[..f.Path.LastIndexOf('/')] : "")">@f.Path</a>
+                                }
+                                else
+                                {
+                                    <span>/downloads/complete/@f.Path</span>
+                                }
+                                @if (f.ReleaseTitle is { } release)
+                                {
+                                    <small class="md-muted md-block-line">@release</small>
+                                }
+                            </td>
+                            <td data-label="@L["Library.Files.Quality"]" class="mat-hide-sm">@(f.Quality ?? "–")@if (f.Score != 0) { <span class="mat-pill mat-pill--plain md-sep">@f.Score</span> }</td>
+                            <td data-label="@L["History.Col.Size"]" class="mat-num mat-mono">@Ui.Bytes(f.Size)</td>
+                            <td data-label="@L["Library.Col.Added"]" class="mat-mono mat-hide-md">@Dates.Stamp(f.CreateDate, Model.Zone)</td>
+                        </tr>
+                    }
+                </tbody>
+            </md-table>
+        }
+    </div>
+}
+else if (Model.Tab == "downloads" && item is not null)
+{
+    <div class="mat-list">
+        @if (Model.Downloads.Count == 0)
+        {
+            <partial name="_Empty" model="@(new EmptyStateModel("download", L["Library.Downloads.Empty"].Value, L["Library.Downloads.EmptyText"].Value, false))" />
+        }
+        else
+        {
+            <md-table caption="@L["Library.Tab.Downloads"]">
+                <thead><tr><th scope="col">@L["Common.Name"]</th><th scope="col">@L["Common.Status"]</th><th scope="col" class="mat-num mat-hide-sm">@L["Search.Score"]</th><th scope="col" class="mat-hide-md">@L["Downloads.Added"]</th></tr></thead>
+                <tbody>
+                    @foreach (var d in Model.Downloads)
+                    {
+                        <tr>
+                            <td data-label="@L["Common.Name"]"><a href="/Downloads/Item/@d.Id">@d.Name</a></td>
+                            <td data-label="@L["Common.Status"]"><span class="mat-pill mat-pill--@LiveEndpoints.Tone(d.Status)">@LiveEndpoints.StatusName(d.Status)</span></td>
+                            <td data-label="@L["Search.Score"]" class="mat-num mat-mono mat-hide-sm">@(d.Score?.ToString() ?? "–")</td>
+                            <td data-label="@L["Downloads.Added"]" class="mat-mono mat-hide-md">@Dates.Stamp(d.Created, Model.Zone)</td>
+                        </tr>
+                    }
+                </tbody>
+            </md-table>
+        }
+    </div>
+}
+else
+{
+    <div class="mat-cols">
+        <div class="mat-col-12 mat-col-lg-8">
+            <form class="mat-form" method="post" asp-page="/Library/Edit" asp-route-id="@Model.Id" novalidate>
+                <partial name="_FormSummary" model="ViewData.ModelState" />
+                <input type="hidden" name="Subscription" value="@Model.Subscription.ToString()" />
+                <input type="hidden" name="ExternalIds" value="@Model.ExternalIds" />
+
+                @if (Model.Subscription)
+                {
+                    <div class="mat-card">
+                        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("tv")@L["Library.Subscription"]</h2></div>
+                        <div class="mat-card__body mat-form">
+                            <md-field name="SubscriptionUrl" kind="url" label="@L["Library.Field.SubscriptionUrl"]" value="@Model.SubscriptionUrl" required mono maxlength="1000"
+                                      placeholder="https://www.youtube.com/@@channel/videos" hint="@L["Library.Field.SubscriptionUrl.Hint"]" />
+                            <md-field name="SubscriptionMaxAgeDays" kind="number" label="@L["Library.Field.MaxAge"]" value="@Model.SubscriptionMaxAgeDays" min="0" max="3650" hint="@L["Library.Field.MaxAge.Hint"]" />
+                            <md-field name="SubscriptionKeepCount" kind="number" label="@L["Library.Field.KeepCount"]" value="@Model.SubscriptionKeepCount" min="0" max="10000" hint="@L["Library.Field.KeepCount.Hint"]" />
+                        </div>
+                    </div>
+                }
+
+                <div class="mat-card">
+                    <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon(LibraryUi.Icon(Model.MediaType, Model.Subscription))@L["Library.What"]</h2></div>
+                    <div class="mat-card__body mat-form">
+                        <md-field name="MediaType" kind="select" label="@L["Library.Col.Type"]" value="@Model.MediaType.ToString()" options="Model.Types" />
+                        <md-field name="Title" label="@L["Library.Col.Title"]" value="@Model.Title" maxlength="500" required="@(!Model.Subscription)" optional="@Model.Subscription"
+                                  hint="@(Model.Subscription ? L["Library.Field.Title.SubscriptionHint"].Value : null)" />
+                        <md-field name="Creator" label="@L["Library.Col.Creator"]" value="@Model.Creator" maxlength="300" optional hint="@L["Library.Field.Creator.Hint"]" />
+                        <md-field name="Year" kind="number" label="@L["Library.Col.Year"]" value="@Model.Year?.ToString()" min="0" max="3000" optional />
+                        @if (!Model.Subscription)
+                        {
+                            <md-field name="Series" label="@L["Library.Field.Series"]" value="@Model.Series" maxlength="300" optional show-if="MediaType" show-value="Book" />
+                            <md-field name="SeriesIndex" label="@L["Library.Field.SeriesIndex"]" value="@Model.SeriesIndex" maxlength="20" optional show-if="MediaType" show-value="Book" />
+                            <md-field name="Isbn" label="ISBN" value="@Model.Isbn" maxlength="20" optional mono show-if="MediaType" show-value="Book" />
+                        }
+                        <md-field name="Language" label="@L["Common.Language"]" value="@Model.Language" maxlength="10" optional placeholder="de, en …" />
+                        <md-field name="CoverUrl" kind="url" label="@L["Library.Field.Cover"]" value="@Model.CoverUrl" maxlength="1000" optional mono hint="@L["Library.Field.Cover.Hint"]" />
+                        <md-field name="Description" kind="textarea" label="@L["Library.Field.Description"]" value="@Model.Description" rows="3" optional />
+                    </div>
+                </div>
+
+                <div class="mat-card">
+                    <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("search")@L["Library.How"]</h2></div>
+                    <div class="mat-card__body mat-form">
+                        <md-field name="Monitored" kind="switch" label="@L["Library.Field.Monitored"]" value="@Model.Monitored.ToString()" hint="@L[Model.Subscription ? "Library.Field.Monitored.SubscriptionHint" : "Library.Field.Monitored.Hint"]" />
+                        @if (!Model.Subscription)
+                        {
+                            <md-field name="SearchTerm" label="@L["Library.Field.SearchTerm"]" value="@Model.SearchTerm" maxlength="500" optional hint="@L["Library.Field.SearchTerm.Hint"]" />
+                            <md-field name="QualityProfileId" kind="select" label="@L["Search.Profile"]" value="@(Model.QualityProfileId?.ToString() ?? string.Empty)" options="Model.Profiles" />
+                        }
+                        <md-field name="CategoryId" kind="select" label="@L["Downloads.Field.Category"]" value="@(Model.CategoryId?.ToString() ?? string.Empty)" options="Model.Categories" hint="@L["Library.Field.Category.Hint"]" />
+                        <md-field name="Ignored" kind="switch" label="@L["Library.Field.Ignored"]" value="@Model.Ignored.ToString()" hint="@L["Library.Field.Ignored.Hint"]" />
+                        <md-field name="Note" kind="textarea" label="@L["Common.Note"]" value="@Model.Note" rows="2" optional />
+                    </div>
+                </div>
+
+                @if (Model.CanChange)
+                {
+                    <md-buttons save="@L["Common.Save"]" back="/Library" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Library.Delete"]" delete-confirm="@L["Library.Delete.Confirm", Model.Title]" />
+                }
+            </form>
+        </div>
+
+        <div class="mat-col-12 mat-col-lg-4">
+            @if (item is not null)
+            {
+                <div class="mat-card">
+                    @if (item.CoverUrl is { } cover)
+                    {
+                        <img class="md-cover__img md-cover__img--side" src="@cover" alt="" referrerpolicy="no-referrer" />
+                    }
+                    <div class="mat-card__body">
+                        <dl class="mat-kv">
+                            <dt>@L["Common.Status"]</dt><dd><span class="mat-pill mat-pill--@LibraryUi.Tone(item.Status)">@L["Library.Status." + item.Status]</span></dd>
+                            <dt>@L["Library.Col.Files"]</dt><dd>@item.Files.Count · @Ui.Bytes(item.Files.Sum(f => f.Size))</dd>
+                            @if (item.LastSearchDate is { } searched)
+                            {
+                                <dt>@L["Library.LastSearch"]</dt><dd class="mat-mono">@Dates.Stamp(searched, Model.Zone)</dd>
+                            }
+                            @if (item.SubscriptionCheckedDate is { } checkedAt)
+                            {
+                                <dt>@L["Library.LastCheck"]</dt><dd class="mat-mono">@Dates.Stamp(checkedAt, Model.Zone)</dd>
+                            }
+                        </dl>
+                    </div>
+                </div>
+                @if (Model.CanChange)
+                {
+                    <div class="mat-actions">
+                        @if (Model.Subscription)
+                        {
+                            <form method="post" asp-page-handler="CheckNow" asp-route-id="@Model.Id" class="md-inline">
+                                <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("refresh")<span>@L["Library.CheckNow"]</span></button>
+                            </form>
+                        }
+                        else
+                        {
+                            <form method="post" asp-page-handler="SearchNow" asp-route-id="@Model.Id" class="md-inline">
+                                <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("download")<span>@L["Library.SearchNow"]</span></button>
+                            </form>
+                            <a class="mat-btn mat-btn--secondary" href="/Search?item=@item.Id&q=@Uri.EscapeDataString(LibraryService.QueryOf(item))">@Ui.Icon("search")<span>@L["Library.SearchReleases"]</span></a>
+                        }
+                    </div>
+                }
+            }
+            else if (!Model.Subscription)
+            {
+                @* a new book: look it up in Open Library and take its data *@
+                <form class="mat-card" method="get" action="/Library/Edit">
+                    <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("book")@L["Library.Lookup"]</h2></div>
+                    <div class="mat-card__body mat-form">
+                        <md-field name="Lookup" kind="search" label="@L["Library.Lookup.Text"]" value="@Model.Lookup" optional hint="@L["Library.Lookup.Hint"]" />
+                        <div class="mat-btn-row mat-btn-row--plain"><button type="submit" class="mat-btn mat-btn--secondary">@Ui.Icon("search")<span>@L["Library.Lookup.Run"]</span></button></div>
+                        @if (Model.Lookup is not null && Model.Candidates.Count == 0)
+                        {
+                            <p class="mat-hint">@L["Library.Lookup.None"]</p>
+                        }
+                    </div>
+                    @if (Model.Candidates.Count > 0)
+                    {
+                        <ul class="mat-itemlist mat-itemlist--lines-inset" aria-label="@L["Library.Lookup.Results"]">
+                            @foreach (var c in Model.Candidates)
+                            {
+                                var url = $"/Library/Edit?MediaType=Book&Title={Uri.EscapeDataString(c.Title)}&Creator={Uri.EscapeDataString(c.Author ?? "")}&Year={c.Year}&Isbn={Uri.EscapeDataString(c.Isbn ?? "")}&Language={Uri.EscapeDataString(c.Language ?? "")}&CoverUrl={Uri.EscapeDataString(c.CoverUrl ?? "")}&ExternalIds={Uri.EscapeDataString("openlibrary=" + c.Key)}";
+                                <li class="mat-item">
+                                    <a class="mat-item__main" href="@url">
+                                        <span class="mat-item__body">
+                                            <span class="mat-item__title">@c.Title</span>
+                                            <span class="mat-item__text">@c.Author@(c.Year is { } y ? $" · {y}" : "")@(c.Isbn is { } isbn ? $" · {isbn}" : "")</span>
+                                        </span>
+                                    </a>
+                                </li>
+                            }
+                        </ul>
+                    }
+                </form>
+            }
+        </div>
+    </div>
+}

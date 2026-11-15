@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.WebUtilities;
 namespace MatDown.Pages.Locations;
 
 /// <summary>
-/// A storage location like the explorer of the drives: <c>/locations/3</c> is the top, <c>/locations/3/photos/2026</c> a folder below it (each segment encoded).
+/// A storage like a file manager: <c>/locations/3</c> is the top, <c>/locations/3/photos/2026</c> a folder below it (each segment encoded).
 /// The list (table or tiles) has the toolbar above (search in the folder, type, hidden files, sort, view), a selection with actions for many entries, a menu per
 /// row, the preview, and the actions of the folder below. Uploads, menus, dialogs and the search below the folder are locations.js; every change goes through
 /// <c>/live/locations</c> (business layer).

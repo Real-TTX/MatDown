@@ -38,7 +38,6 @@
             <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-act="move">@Ui.Icon("folder-move")<span>@L["Locations.Move"]</span></button>
         }
         <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-act="copy">@Ui.Icon("copy")<span>@L["Locations.Copy"]</span></button>
-        <button type="button" class="mat-btn mat-btn--secondary mat-btn--sm" data-act="to-drive">@Ui.Icon("hard-drive")<span>@L["Locations.ToDrive"]</span></button>
         @if (Model.CanEdit)
         {
             <button type="button" class="mat-btn mat-btn--danger mat-btn--sm md-sep" data-act="delete">@Ui.Icon("trash")<span>@L["Locations.Delete.Items"]</span></button>
@@ -156,7 +155,6 @@
             <button type="button" class="mat-btn mat-btn--primary" data-new="files">@Ui.Icon("upload")<span>@L["Locations.UploadFiles"]</span></button>
             <button type="button" class="mat-btn mat-btn--secondary" data-new="folder">@Ui.Icon("folder-plus")<span>@L["Locations.NewFolder"]</span></button>
             <button type="button" class="mat-btn mat-btn--secondary mat-hide-sm" data-new="dir">@Ui.Icon("folder-upload")<span>@L["Locations.UploadFolder"]</span></button>
-            <button type="button" class="mat-btn mat-btn--secondary mat-hide-sm" data-loc-from-drive>@Ui.Icon("hard-drive")<span>@L["Locations.FromDrive"]</span></button>
         }
         @if (space is not null)
         {
