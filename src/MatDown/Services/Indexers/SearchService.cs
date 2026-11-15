@@ -73,6 +73,9 @@ public static class SearchService
             indexers = indexers.Where(i => indexerIds.Contains(i.Id)).ToList();
         }
 
+        // an indexer that cannot have the media type is not asked (no video for an e-book, no book of Anna's Archive for a movie)
+        indexers = indexers.Where(i => Fits(i.Kind, query.MediaType)).ToList();
+
         var domain = await db.SystemSettings.AsNoTracking().Where(s => s.Id == 1).Select(s => s.AnnasArchiveDomain).FirstOrDefaultAsync(ct);
         var runs = await Task.WhenAll(indexers.Select(i => RunAsync(context, WithDomain(i, domain), query, ct)));
 
@@ -129,6 +132,17 @@ public static class SearchService
     }
 
     public static string CacheKey(Guid id) => "release:" + id.ToString("N");
+
+    /// <summary>
+    /// Can an indexer of this kind have the media type? YouTube (yt-dlp) has videos, music and audiobooks; Anna's Archive has books, comics and magazines; Newznab
+    /// and the Internet Archive have everything. Without a media type every indexer is asked.
+    /// </summary>
+    public static bool Fits(IndexerKind kind, MediaType? type) => type is null or MediaType.Other || kind switch
+    {
+        IndexerKind.YouTube => type is MediaType.Video or MediaType.Music or MediaType.Audiobook,
+        IndexerKind.AnnasArchive => type is MediaType.Book or MediaType.Comic or MediaType.Magazine,
+        _ => true,
+    };
 
     /// <summary>The profile of a search: the one asked for, else the default of the media type (marked default, else the first); none without a media type.</summary>
     public static async Task<QualityProfile?> ProfileAsync(AppDbContext db, long? profileId, MediaType? type, CancellationToken ct = default)

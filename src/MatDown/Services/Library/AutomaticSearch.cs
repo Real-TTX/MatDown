@@ -1,6 +1,7 @@
 using MatDown.Data;
 using MatDown.Services.Downloads;
 using MatDown.Services.Indexers;
+using MatDown.Services.Ranking;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 
@@ -95,7 +96,11 @@ public sealed class AutomaticSearch(IServiceScopeFactory scopes, ILogger<Automat
         item.LastSearchDate = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
 
-        var best = results.Releases.FirstOrDefault(r => !r.Rejected && r.Score >= settings.AutomaticMinScore);
+        // grabbed by itself only what the profile knows: with wanted qualities a release of an unknown quality (a video for a book) is never taken
+        var profile = await SearchService.ProfileAsync(db, item.QualityProfileId, item.MediaType, ct);
+        var qualities = QualityCatalog.Split(profile?.Qualities);
+        var best = results.Releases.FirstOrDefault(r => !r.Rejected && r.Score >= settings.AutomaticMinScore
+            && (qualities.Count == 0 || (r.Parsed.Quality is { } q && qualities.Contains(q, StringComparer.OrdinalIgnoreCase))));
         if (best is null)
         {
             return Outcome<DownloadJob?>.Success(null);

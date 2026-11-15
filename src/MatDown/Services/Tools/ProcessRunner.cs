@@ -9,7 +9,21 @@ public static class ToolPaths
 {
     public const string Par2 = "par2";
     public const string Unrar = "unrar";
-    public const string SevenZip = "7zz";
+    /// <summary>7-Zip as the upstream build names it (7-Zip 21 and newer).</summary>
+    public const string SevenZipModern = "7zz";
+
+    /// <summary>7-Zip as the packages of Debian and Ubuntu name it.</summary>
+    public const string SevenZipClassic = "7z";
+
+    /// <summary>The 7-Zip of this machine: <c>7zz</c> when it is on the PATH, else <c>7z</c>.</summary>
+    public static string SevenZip => SevenZipOnPath.Value;
+
+    private static readonly Lazy<string> SevenZipOnPath = new(() => OnPath(SevenZipModern) ? SevenZipModern : SevenZipClassic);
+
+    /// <summary>Is a tool on the PATH (with .exe on Windows)?</summary>
+    public static bool OnPath(string tool)
+        => (Environment.GetEnvironmentVariable("PATH") ?? string.Empty).Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
+            .Any(dir => File.Exists(Path.Combine(dir, tool)) || (OperatingSystem.IsWindows() && File.Exists(Path.Combine(dir, tool + ".exe"))));
     public const string Ffmpeg = "ffmpeg";
 
     /// <summary>The yt-dlp to run: <c>/data/tools/yt-dlp</c> when it was updated there, else the one of the image.</summary>

@@ -36,6 +36,14 @@ public sealed class InternetArchiveSource(IHttpClientFactory clients) : ISearchS
         }
     }
 
+    /// <summary>The characters of the query syntax of the archive (Lucene).</summary>
+    private const string QuerySyntax = "+-&|!(){}[]^\"~*?:\\/";
+
+    /// <summary>Every word must be there (the search of the archive joins words with OR otherwise); the characters of its query syntax are escaped.</summary>
+    public static string AllWords(string text)
+        => string.Join(" AND ", text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
+            .Select(w => string.Concat(w.Select(c => QuerySyntax.Contains(c) ? "\\" + c : c.ToString()))));
+
     /// <summary>The address of a search: the text (or title and creator), the media type, the fields, most downloaded first.</summary>
     public static string SearchUrl(Indexer indexer, SearchQuery query)
     {
@@ -43,17 +51,17 @@ public sealed class InternetArchiveSource(IHttpClientFactory clients) : ISearchS
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(query.Text))
         {
-            parts.Add("(" + query.Text.Trim() + ")");
+            parts.Add("(" + AllWords(query.Text) + ")");
         }
 
         if (!string.IsNullOrWhiteSpace(query.Title))
         {
-            parts.Add($"title:({query.Title.Trim()})");
+            parts.Add($"title:({AllWords(query.Title)})");
         }
 
         if (!string.IsNullOrWhiteSpace(query.Author))
         {
-            parts.Add($"creator:({query.Author.Trim()})");
+            parts.Add($"creator:({AllWords(query.Author)})");
         }
 
         if (MediaTypeOf(query.MediaType) is { } mediatype)

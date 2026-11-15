@@ -35,7 +35,7 @@ LABEL org.opencontainers.image.title="MatDown" \
 
 # The tools of the post-processing and of the videos:
 #   par2           verify and repair (par2cmdline)
-#   unrar, 7zz     unpack rar (also RAR5), 7z and zip
+#   unrar, 7z      unpack rar (also RAR5), 7z and zip
 #   ffmpeg         yt-dlp merges video and audio and embeds subtitles and thumbnails with it
 #   yt-dlp         the standalone build of the release (no Python needed); a newer one can be fetched at run time into /data/tools (Administration → Downloader)
 RUN apt-get update \

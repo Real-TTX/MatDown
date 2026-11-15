@@ -108,10 +108,10 @@ public sealed class PostProcessorTests : IDisposable
 
         await File.WriteAllTextAsync(Path.Combine(_work, "a.zip"), "zip");
         var error = await Assert.ThrowsAsync<DownloadException>(() => PostProcessor.RunAsync(Context(), PostProcessing.Unpack, needsRepair: false));
-        Assert.Contains("7zz", error.Message, StringComparison.Ordinal);
+        Assert.Contains("7z", error.Message, StringComparison.Ordinal);
     }
 
-    [ToolFact(ToolPaths.SevenZip)]
+    [ToolFact(ToolPaths.SevenZipClassic)]
     public async Task A_zip_is_unpacked_and_deleted()
     {
         var zip = Path.Combine(_work, "pack.zip");

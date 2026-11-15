@@ -12,7 +12,7 @@ or a NAS over SMB, SFTP, FTP, WebDAV). Programs use the **MCP server** (`/mcp`),
 API keys. Part of the Mat family on **MatPlatform 2.4** (MatIdentity sign-in, MatSMTP mail, Mattiverse).
 
 Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (`wwwroot/matui`, release
-0.12.0, copied: never edit by hand), plain JavaScript ES modules without a build step. Tools in the image: `par2`, `unrar`, `7zz`, `ffmpeg`, `yt-dlp`.
+0.12.0, copied: never edit by hand), plain JavaScript ES modules without a build step. Tools in the image: `par2`, `unrar`, `7z` (or `7zz`), `ffmpeg`, `yt-dlp`.
 Docker-first. Web port **7671** (pgAdmin 7672, local Postgres 7673). UI languages: English and German (catalog in `Resources/Texts/*.json`). Accent: olive green
 `#4d7c0f` (white text 5:1).
 

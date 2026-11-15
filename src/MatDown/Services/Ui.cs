@@ -86,6 +86,20 @@ public static partial class Ui
         return h == 0 ? $"{seconds / 86400} d" : $"{seconds / 86400} d {h} h";
     }
 
+    /// <summary>An age for people, as rough as it needs to be: 12 min, 5 h, 3 d, 14 mo, 2 y.</summary>
+    public static string Age(TimeSpan age)
+    {
+        var seconds = (long)Math.Max(0, age.TotalSeconds);
+        return seconds switch
+        {
+            < 3600 => $"{Math.Max(1, seconds / 60)} min",
+            < 172800 => $"{seconds / 3600} h",
+            < 5184000 => $"{seconds / 86400} d",
+            < 63072000 => $"{seconds / 2592000} mo",
+            _ => $"{seconds / 31536000} y",
+        };
+    }
+
     /// <summary>A share as a whole percent between 0 and 100.</summary>
     public static int Percent(long part, long whole) => whole <= 0 ? 0 : (int)Math.Clamp(part * 100 / whole, 0, 100);
 }

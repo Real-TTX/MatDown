@@ -18,9 +18,8 @@
             <input type="hidden" name="item" value="@item" />
         }
         <div class="md-search-row">
-            <div class="mat-field md-search-row__text">
-                <label class="mat-label" for="search-q">@L["Search.Text"]</label>
-                <input class="mat-input" type="search" id="search-q" name="q" value="@Model.Q" required autofocus placeholder="@L["Search.Placeholder"]" />
+            <div class="md-search-row__text">
+                <md-field name="q" kind="search" label="@L["Search.Text"]" value="@(Model.Q ?? string.Empty)" required autofocus placeholder="@L["Search.Placeholder"]" />
             </div>
             <md-field name="type" kind="select" label="@L["Search.Type"]" value="@(Model.Type ?? string.Empty)" options="Model.Types" />
             <md-field name="profile" kind="select" label="@L["Search.Profile"]" value="@(Model.Profile?.ToString() ?? string.Empty)" options="Model.Profiles" />
@@ -125,7 +124,7 @@
                                 </td>
                                 <td data-label="@L["Indexers.Title"]" class="mat-hide-md">@rel.IndexerName@if (rel.Grabs is { } grabs) { <small class="md-muted md-block-line">@L["Search.Grabs", grabs]</small> }</td>
                                 <td data-label="@L["History.Col.Size"]" class="mat-num mat-mono mat-hide-sm">@(rel.Size > 0 ? Ui.Bytes(rel.Size) : "–")</td>
-                                <td data-label="@L["Search.Age"]" class="mat-mono mat-hide-sm">@(rel.PublishDate is { } d ? Ui.Duration((long)(now - d).TotalSeconds) : "–")</td>
+                                <td data-label="@L["Search.Age"]" class="mat-mono mat-hide-sm">@(rel.PublishDate is { } d ? Ui.Age(now - d) : "–")</td>
                                 <td data-label="@L["Search.Score"]" class="mat-num">
                                     <details class="md-score">
                                         <summary><span class="mat-pill @(r.Rejected ? "mat-pill--error" : r.Score > 0 ? "mat-pill--accent" : "mat-pill--plain")">@(r.Rejected ? L["Search.Refused"].Value : r.Score.ToString(System.Globalization.CultureInfo.InvariantCulture))</span></summary>

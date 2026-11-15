@@ -236,7 +236,8 @@ public sealed partial class AdminTextTests
         }
 
         Assert.NotEmpty(used);
-        Assert.Empty(used.Where(k => !k.EndsWith('.') && !TextCatalog.Entries.ContainsKey(k)));
+        var missing = used.Where(k => !k.EndsWith('.') && !TextCatalog.Entries.ContainsKey(k)).ToList();
+        Assert.True(missing.Count == 0, string.Join(", ", missing));
     }
 
     [Fact]
@@ -246,7 +247,8 @@ public sealed partial class AdminTextTests
             .Concat(Enum.GetValues<IndexerKind>().SelectMany(k => new[] { "Indexers.Kind." + k, "Indexers.Kind." + k + ".Hint" }))
             .Concat(Enum.GetValues<PostProcessing>().SelectMany(p => new[] { "Categories.Post." + p, "Categories.Post." + p + ".Hint" }))
             .Concat(Enum.GetValues<DownloadPriority>().Select(p => "Categories.Priority." + p));
-        Assert.Empty(keys.Where(k => !TextCatalog.Entries.ContainsKey(k)));
+        var missing = keys.Where(k => !TextCatalog.Entries.ContainsKey(k)).ToList();
+        Assert.True(missing.Count == 0, string.Join(", ", missing));
     }
 
     [GeneratedRegex("""["'](?<key>(Indexers|Servers|Categories|Naming|Profiles|Formats|Downloader|Admin|Common|Lists)\.[A-Za-z0-9.]+)["']""")]

@@ -279,6 +279,8 @@ button.mat-nav__item--primary:active { background: var(--mat-accent-active); }
 .md-inline-select[hidden] { display: none; }
 .md-bulk-select { width: auto; min-width: 8rem; }
 .md-speed-form { display: inline-flex; margin: 0; }
+/* the selects of the queue as a whole come after its buttons (the toolkit orders the buttons: primary, secondary, danger) */
+.mat-actions > .md-inline-select, .mat-actions > .md-speed-form { order: 2; }
 
 /* the state of the queue at the foot of the menu: the speed of the moment and the limit */
 .md-speed { display: flex; align-items: center; gap: var(--mat-space-3); margin: var(--mat-space-3) var(--mat-space-3) 0; padding: var(--mat-space-3); border-radius: var(--mat-radius); background: var(--mat-surface-2); }
@@ -296,7 +298,7 @@ button.mat-nav__item--primary:active { background: var(--mat-accent-active); }
 .md-quickadd .mat-input { flex: 1 1 auto; min-width: 0; }
 
 /* ---- Search ---------------------------------------------------------------------------------------------------------- */
-.md-search-row { display: grid; grid-template-columns: 2fr repeat(3, minmax(0, 1fr)); gap: var(--mat-space-3); align-items: end; }
+.md-search-row { display: grid; grid-template-columns: 2fr repeat(3, minmax(0, 1fr)); gap: var(--mat-space-3); align-items: start; }
 .md-search-row .mat-field { margin: 0; }
 @media (max-width: 899px) { .md-search-row { grid-template-columns: 1fr 1fr; } .md-search-row__text { grid-column: 1 / -1; } }
 @media (max-width: 599px) { .md-search-row { grid-template-columns: 1fr; } }
