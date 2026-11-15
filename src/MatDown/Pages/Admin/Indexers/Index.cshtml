@@ -1,0 +1,88 @@
+@page "/Admin/Indexers"
+@model MatDown.Pages.Admin.Indexers.IndexModel
+@using MatDown.Pages.Admin
+@{
+    ViewData["Title"] = L["Indexers.Title"].Value;
+    ViewData["PageSub"] = L["Indexers.Sub"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Indexers.Title"].Value, null) };
+}
+
+<div class="mat-list">
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    @if (Model.Items.Count == 0)
+    {
+        var first = Model.Toolbar.Total == 0;
+        <partial name="_Empty" model="@(new EmptyStateModel("search", L[first ? "Indexers.Empty" : "Indexers.NoMatch"].Value, L[first ? "Indexers.EmptyText" : "Lists.ChangeTools"].Value, first, "/Admin/Indexers/Edit", L["Indexers.New"].Value, Model.Toolbar.UrlReset()))" />
+    }
+    else
+    {
+        <md-table caption="@L["Indexers.Title"]">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Common.Name"]</th>
+                    <th scope="col">@L["Indexers.Col.Kind"]</th>
+                    <th scope="col" class="mat-num mat-hide-sm">@L["Indexers.Col.Priority"]</th>
+                    <th scope="col">@L["Common.Status"]</th>
+                    <th scope="col" class="mat-hide-md">@L["Indexers.Col.LastCheck"]</th>
+                    <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var i in Model.Items)
+                {
+                    <tr>
+                        <td data-label="@L["Common.Name"]">
+                            <div class="md-admin-cell">
+                                <a href="/Admin/Indexers/Edit?id=@i.Id">@i.Name</a>
+                                @if (i.Url is not null)
+                                {
+                                    <small class="md-muted mat-mono">@i.Url</small>
+                                }
+                            </div>
+                        </td>
+                        <td data-label="@L["Indexers.Col.Kind"]">@AdminChoices.Kind(i.Kind)</td>
+                        <td data-label="@L["Indexers.Col.Priority"]" class="mat-num mat-mono mat-hide-sm">@i.Priority</td>
+                        <td data-label="@L["Common.Status"]">
+                            @if (!i.IsEnabled)
+                            {
+                                <span class="mat-pill mat-pill--plain">@L["Indexers.Disabled"]</span>
+                            }
+                            else if (i.LastProblem is not null)
+                            {
+                                <span class="mat-pill mat-pill--error" title="@i.LastProblem">@L["Indexers.Problem"]</span>
+                            }
+                            else
+                            {
+                                <span class="mat-pill mat-pill--ok">@L["Indexers.Enabled"]</span>
+                            }
+                            @if (i.IsEnabled && !i.EnableSearch)
+                            {
+                                <span class="mat-pill mat-pill--plain">@L["Indexers.NoManual"]</span>
+                            }
+                            @if (i.IsEnabled && !i.EnableAutomatic)
+                            {
+                                <span class="mat-pill mat-pill--plain">@L["Indexers.NoAutomatic"]</span>
+                            }
+                        </td>
+                        <td data-label="@L["Indexers.Col.LastCheck"]" class="mat-mono mat-hide-md">@(i.LastCheckDate is null ? L["Common.Never"].Value : Dates.Stamp(i.LastCheckDate, Model.Zone))</td>
+                        <td class="mat-table__cell-actions">
+                            <div class="mat-table__actions">
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Admin/Indexers/Edit?id=@i.Id" aria-label="@L["Common.EditNamed", i.Name]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </md-table>
+    }
+
+    <partial name="_Pager" model="Model.Pager" />
+
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="/Admin/Indexers/Edit">@Ui.Icon("plus")<span>@L["Indexers.New"]</span></a>
+    </div>
+</div>
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}

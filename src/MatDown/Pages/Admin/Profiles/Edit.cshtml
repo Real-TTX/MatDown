@@ -1,0 +1,53 @@
+@page "/Admin/Profiles/Edit"
+@model MatDown.Pages.Admin.Profiles.EditModel
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Tab"] = "general";
+    ViewData["Width"] = "narrow";
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Profiles.Title"].Value, "/Admin/Profiles"), (Model.IsNew ? L["Common.New"].Value : Model.Title, null) };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<partial name="_ProfileTabs" model="Model.Id" />
+
+<form class="mat-form" method="post" asp-page="/Admin/Profiles/Edit" asp-route-id="@Model.Id" novalidate>
+    <partial name="_FormSummary" model="ViewData.ModelState" />
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("sliders")@L["Profiles.General"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="Name" label="@L["Common.Name"]" value="@Model.Name" maxlength="120" required msg-required="@L["Common.NameRequired"]" />
+            <md-field name="MediaType" kind="select" label="@L["Categories.Col.Media"]" value="@Model.MediaType.ToString()" options="Model.MediaTypes" hint="@L["Profiles.Field.Media.Hint"]" />
+            <md-field name="IsDefault" kind="switch" label="@L["Profiles.Field.Default"]" value="@Model.IsDefault.ToString()" hint="@L["Profiles.Field.Default.Hint"]" />
+        </div>
+    </div>
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("star")@L["Profiles.Wanted"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="Qualities" kind="tags" label="@L["Profiles.Col.Qualities"]" value="@Model.Qualities" options="Model.KnownQualities" picker="sep=," optional hint="@L["Profiles.Field.Qualities.Hint"]" />
+            <md-field name="Languages" kind="tags" label="@L["Profiles.Col.Languages"]" value="@Model.Languages" options="Model.KnownLanguages" picker="sep=," optional hint="@L["Profiles.Field.Languages.Hint"]" />
+            <md-field name="RejectSuspicious" kind="switch" label="@L["Profiles.Field.Suspicious"]" value="@Model.RejectSuspicious.ToString()" hint="@L["Profiles.Field.Suspicious.Hint"]" />
+        </div>
+    </div>
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("bar-chart")@L["Profiles.Limits"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <div class="mat-form__grid">
+                <md-field name="MinScore" kind="number" label="@L["Profiles.Col.MinScore"]" value="@Model.MinScore" min="-100000" max="100000" inputmode="numeric" hint="@L["Profiles.Field.MinScore.Hint"]" />
+                <md-field name="CutoffScore" kind="number" label="@L["Profiles.Field.Cutoff"]" value="@Model.CutoffScore" min="0" max="100000" inputmode="numeric" hint="@L["Profiles.Field.Cutoff.Hint"]" />
+            </div>
+            <div class="mat-form__grid">
+                <md-field name="MinSizeMb" kind="number" label="@L["Profiles.Field.MinSize"]" value="@Model.MinSizeMb" min="0" max="10000000" inputmode="numeric" hint="@L["Profiles.Field.Size.Hint"]" />
+                <md-field name="MaxSizeMb" kind="number" label="@L["Profiles.Field.MaxSize"]" value="@Model.MaxSizeMb" min="0" max="10000000" inputmode="numeric" hint="@L["Profiles.Field.Size.Hint"]" />
+            </div>
+            <md-field name="Note" kind="textarea" label="@L["Profiles.Field.Note"]" value="@Model.Note" rows="3" maxlength="1000" optional />
+        </div>
+    </div>
+
+    <md-buttons save="@L[Model.IsNew ? "Profiles.Create" : "Common.Save"]" back="/Admin/Profiles" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Profiles.Delete"]"
+                delete-confirm="@L["Profiles.DeleteConfirm", Model.Title]" />
+</form>

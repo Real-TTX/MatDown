@@ -1,0 +1,92 @@
+@page "/Admin/Servers/Edit"
+@model MatDown.Pages.Admin.Servers.EditModel
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Width"] = "narrow";
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Servers.Title"].Value, "/Admin/Servers"), (Model.IsNew ? L["Common.New"].Value : Model.Title, null) };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<form class="mat-form" method="post" asp-page="/Admin/Servers/Edit" asp-route-id="@Model.Id" novalidate>
+    <partial name="_FormSummary" model="ViewData.ModelState" />
+
+    @if (!Model.IsNew)
+    {
+        <div class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("activity")@L["Servers.State"]</h2></div>
+            <div class="mat-card__body">
+                <dl class="mat-kv">
+                    <dt>@L["Servers.Col.LastCheck"]</dt>
+                    <dd class="mat-mono">@(Model.LastCheckDate is null ? L["Common.Never"].Value : Dates.Stamp(Model.LastCheckDate, Model.Zone))</dd>
+                    <dt>@L["Common.Status"]</dt>
+                    <dd>
+                        @if (Model.LastProblem is { } problem)
+                        {
+                            <span class="mat-pill mat-pill--error">@L["Servers.Problem"]</span> <span class="md-muted">@problem</span>
+                        }
+                        else if (Model.LastCheckDate is not null)
+                        {
+                            <span class="mat-pill mat-pill--ok">@L["Servers.Works"]</span>
+                        }
+                        else
+                        {
+                            <span class="mat-pill mat-pill--plain">@L["Servers.NotChecked"]</span>
+                        }
+                    </dd>
+                </dl>
+            </div>
+        </div>
+    }
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("globe")@L["Servers.Connection"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="Name" label="@L["Common.Name"]" value="@Model.Name" maxlength="120" optional hint="@L["Servers.Field.Name.Hint"]" />
+            <div class="mat-form__grid md-admin-server">
+                <md-field name="Host" label="@L["Servers.Field.Host"]" value="@Model.Host" maxlength="255" required mono placeholder="news.example.com" autocomplete="off" msg-required="@L["Servers.Error.Host"]" />
+                <md-field name="Port" kind="number" label="@L["Servers.Field.Port"]" value="@Model.Port" min="1" max="65535" required inputmode="numeric" hint="@L["Servers.Field.Port.Hint"]" />
+            </div>
+            <md-field name="UseSsl" kind="switch" label="@L["Servers.Field.Ssl"]" value="@Model.UseSsl.ToString()" hint="@L["Servers.Field.Ssl.Hint"]" />
+            <md-field name="AcceptAnyCertificate" kind="switch" label="@L["Servers.Field.AnyCertificate"]" value="@Model.AcceptAnyCertificate.ToString()" show-if="UseSsl" show-value="true" hint="@L["Servers.Field.AnyCertificate.Hint"]" />
+            <md-field name="Username" label="@L["Servers.Field.User"]" value="@Model.Username" maxlength="255" optional autocomplete="off" />
+            <md-field name="Password" kind="password" label="@L["Servers.Field.Password"]" optional autocomplete="new-password" maxlength="1000"
+                      hint="@(Model.HasPassword ? L["Servers.Field.Password.Stored"].Value : L["Servers.Field.Password.Hint"].Value)" />
+            @if (Model.HasPassword)
+            {
+                <md-field name="ClearPassword" kind="check" label="@L["Servers.Field.ClearPassword"]" value="@Model.ClearPassword.ToString()" />
+            }
+        </div>
+    </div>
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("settings")@L["Servers.Use"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="IsEnabled" kind="switch" label="@L["Servers.Field.Enabled"]" value="@Model.IsEnabled.ToString()" />
+            <div class="mat-form__grid">
+                <md-field name="Connections" kind="number" label="@L["Servers.Col.Connections"]" value="@Model.Connections" min="1" max="100" required inputmode="numeric" hint="@L["Servers.Field.Connections.Hint"]" />
+                <md-field name="Priority" kind="number" label="@L["Servers.Col.Priority"]" value="@Model.Priority" min="0" max="99" required inputmode="numeric" hint="@L["Servers.Field.Priority.Hint"]" />
+            </div>
+            <md-field name="RetentionDays" kind="number" label="@L["Servers.Field.Retention"]" value="@Model.RetentionDays" min="0" max="100000" inputmode="numeric" hint="@L["Servers.Field.Retention.Hint"]" />
+            <md-field name="Note" kind="textarea" label="@L["Servers.Field.Note"]" value="@Model.Note" rows="3" maxlength="1000" optional />
+        </div>
+    </div>
+
+    @if (Model.Tested is { } tested)
+    {
+        if (tested.Ok)
+        {
+            <div class="mat-alert mat-alert--success" role="status">@Ui.Icon("check-circle")<div class="mat-alert__body"><strong>@L["Servers.Test.Ok"]</strong> <span>@tested.Message</span></div></div>
+        }
+        else
+        {
+            <div class="mat-alert mat-alert--danger" role="alert">@Ui.Icon("x-circle")<div class="mat-alert__body"><strong>@L["Servers.Test.Failed"]</strong> <span>@tested.Message</span></div></div>
+        }
+    }
+
+    <md-buttons save="@L[Model.IsNew ? "Servers.Create" : "Common.Save"]" back="/Admin/Servers" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Servers.Delete"]"
+                delete-confirm="@L["Servers.DeleteConfirm", Model.Title]">
+        <button type="submit" class="mat-btn mat-btn--secondary" formaction="@Model.HandlerUrl("Test")" formnovalidate>@Ui.Icon("plug")<span>@L["Servers.Test"]</span></button>
+    </md-buttons>
+</form>

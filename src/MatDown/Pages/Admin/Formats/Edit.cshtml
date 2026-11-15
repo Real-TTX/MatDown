@@ -1,0 +1,53 @@
+@page "/Admin/Formats/Edit"
+@model MatDown.Pages.Admin.Formats.EditModel
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Width"] = "narrow";
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Formats.Title"].Value, "/Admin/Formats"), (Model.IsNew ? L["Common.New"].Value : Model.Title, null) };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<form class="mat-form" method="post" asp-page="/Admin/Formats/Edit" asp-route-id="@Model.Id" novalidate>
+    <partial name="_FormSummary" model="ViewData.ModelState" />
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("filter")@L["Formats.General"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="Name" label="@L["Common.Name"]" value="@Model.Name" maxlength="120" required msg-required="@L["Common.NameRequired"]" />
+            <md-field name="Pattern" label="@L["Formats.Col.Pattern"]" value="@Model.Pattern" maxlength="1000" required mono placeholder="\b(x265|hevc)\b" autocomplete="off"
+                      msg-required="@L["Formats.Error.PatternRequired"]" hint="@L["Formats.Field.Pattern.Hint"]" />
+            <md-field name="Negate" kind="switch" label="@L["Formats.Field.Negate"]" value="@Model.Negate.ToString()" hint="@L["Formats.Field.Negate.Hint"]" />
+            <md-field name="DefaultScore" kind="number" label="@L["Formats.Col.DefaultScore"]" value="@Model.DefaultScore" min="-100000" max="100000" inputmode="numeric" hint="@L["Formats.Field.DefaultScore.Hint"]" />
+            <md-field name="Note" kind="textarea" label="@L["Formats.Field.Note"]" value="@Model.Note" rows="3" maxlength="1000" optional />
+            @if (Model.Profiles > 0)
+            {
+                <p class="mat-hint">@L["Formats.UsedBy", Model.Profiles]</p>
+            }
+        </div>
+    </div>
+
+    <div class="mat-card">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("check-square")@L["Formats.Try"]</h2></div>
+        <div class="mat-card__body mat-form">
+            <md-field name="Sample" label="@L["Formats.Field.Sample"]" value="@Model.Sample" maxlength="500" mono optional placeholder="Some.Movie.2024.2160p.WEB-DL.x265-GROUP" autocomplete="off" />
+            @if (Model.Tried is { } tried)
+            {
+                if (tried)
+                {
+                    <div class="mat-alert mat-alert--success" role="status">@Ui.Icon("check-circle")<div class="mat-alert__body"><strong>@L["Formats.Try.Match"]</strong></div></div>
+                }
+                else
+                {
+                    <div class="mat-alert mat-alert--info" role="status">@Ui.Icon("info")<div class="mat-alert__body"><strong>@L["Formats.Try.NoMatch"]</strong></div></div>
+                }
+            }
+        </div>
+    </div>
+
+    <md-buttons save="@L[Model.IsNew ? "Formats.Create" : "Common.Save"]" back="/Admin/Formats" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Formats.Delete"]"
+                delete-confirm="@L["Formats.DeleteConfirm", Model.Title]">
+        <button type="submit" class="mat-btn mat-btn--secondary" formaction="@Model.HandlerUrl("Try")" formnovalidate>@Ui.Icon("check-square")<span>@L["Formats.Try.Run"]</span></button>
+    </md-buttons>
+</form>

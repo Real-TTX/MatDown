@@ -1,0 +1,79 @@
+@page "/Admin/Servers"
+@model MatDown.Pages.Admin.Servers.IndexModel
+@{
+    ViewData["Title"] = L["Servers.Title"].Value;
+    ViewData["PageSub"] = L["Servers.Sub"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Servers.Title"].Value, null) };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="mat-list">
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    @if (Model.Items.Count == 0)
+    {
+        var first = Model.Toolbar.Total == 0;
+        <partial name="_Empty" model="@(new EmptyStateModel("globe", L[first ? "Servers.Empty" : "Servers.NoMatch"].Value, L[first ? "Servers.EmptyText" : "Lists.ChangeTools"].Value, first, "/Admin/Servers/Edit", L["Servers.New"].Value, Model.Toolbar.UrlReset()))" />
+    }
+    else
+    {
+        <md-table caption="@L["Servers.Title"]">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Common.Name"]</th>
+                    <th scope="col" class="mat-hide-md">@L["Servers.Col.Address"]</th>
+                    <th scope="col" class="mat-num">@L["Servers.Col.Connections"]</th>
+                    <th scope="col">@L["Servers.Col.Priority"]</th>
+                    <th scope="col">@L["Common.Status"]</th>
+                    <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var s in Model.Items)
+                {
+                    <tr>
+                        <td data-label="@L["Common.Name"]">
+                            <div class="md-admin-cell">
+                                <a href="/Admin/Servers/Edit?id=@s.Id">@s.Name</a>
+                                @if (s.RetentionDays > 0)
+                                {
+                                    <small class="md-muted">@L["Servers.RetentionShort", s.RetentionDays]</small>
+                                }
+                            </div>
+                        </td>
+                        <td data-label="@L["Servers.Col.Address"]" class="mat-mono mat-hide-md">@s.Host:@s.Port @if (s.UseSsl) { <span class="mat-pill mat-pill--plain">SSL</span> }</td>
+                        <td data-label="@L["Servers.Col.Connections"]" class="mat-num mat-mono">@s.Connections</td>
+                        <td data-label="@L["Servers.Col.Priority"]">@(s.Priority == 0 ? L["Servers.Primary"].Value : L["Servers.Backup", s.Priority].Value)</td>
+                        <td data-label="@L["Common.Status"]">
+                            @if (!s.IsEnabled)
+                            {
+                                <span class="mat-pill mat-pill--plain">@L["Servers.Disabled"]</span>
+                            }
+                            else if (s.LastProblem is not null)
+                            {
+                                <span class="mat-pill mat-pill--error" title="@s.LastProblem">@L["Servers.Problem"]</span>
+                            }
+                            else
+                            {
+                                <span class="mat-pill mat-pill--ok" title="@(s.LastCheckDate is null ? null : L["Servers.CheckedAt", Dates.Stamp(s.LastCheckDate, Model.Zone)].Value)">@L["Servers.Enabled"]</span>
+                            }
+                        </td>
+                        <td class="mat-table__cell-actions">
+                            <div class="mat-table__actions">
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Admin/Servers/Edit?id=@s.Id" aria-label="@L["Common.EditNamed", s.Name]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </md-table>
+    }
+
+    <partial name="_Pager" model="Model.Pager" />
+
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="/Admin/Servers/Edit">@Ui.Icon("plus")<span>@L["Servers.New"]</span></a>
+    </div>
+</div>

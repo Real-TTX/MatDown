@@ -1,0 +1,85 @@
+@page "/Admin/Naming/Edit"
+@model MatDown.Pages.Admin.Naming.EditModel
+@using MatDown.Services.Library
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Naming.Title"].Value, "/Admin/Naming"), (Model.IsNew ? L["Common.New"].Value : Model.Title, null) };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="mat-cols">
+    <div class="mat-col-12 mat-col-lg-7">
+        <form class="mat-form" method="post" asp-page="/Admin/Naming/Edit" asp-route-id="@Model.Id" novalidate>
+            <partial name="_FormSummary" model="ViewData.ModelState" />
+
+            <div class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("type")@L["Naming.General"]</h2></div>
+                <div class="mat-card__body mat-form">
+                    <md-field name="Name" label="@L["Common.Name"]" value="@Model.Name" maxlength="120" required msg-required="@L["Common.NameRequired"]" />
+                    <md-field name="MediaType" kind="select" label="@L["Categories.Col.Media"]" value="@Model.MediaType.ToString()" options="Model.MediaTypes" hint="@L["Naming.Field.Media.Hint"]" />
+                </div>
+            </div>
+
+            <div class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("folder")@L["Naming.Templates"]</h2></div>
+                <div class="mat-card__body mat-form">
+                    <md-field name="FolderTemplate" label="@L["Naming.Field.Folder"]" value="@Model.FolderTemplate" maxlength="500" mono optional placeholder="{Author}/{Title} ({Year})"
+                              hint="@L["Naming.Field.Folder.Hint"]" autocomplete="off" />
+                    <md-field name="FileTemplate" label="@L["Naming.Field.File"]" value="@Model.FileTemplate" maxlength="500" mono optional placeholder="{Title} - {Author}"
+                              hint="@L["Naming.Field.File.Hint"]" autocomplete="off" />
+                    <div class="mat-form__grid">
+                        <md-field name="SpaceReplacement" label="@L["Naming.Field.Space"]" value="@Model.SpaceReplacement" maxlength="5" mono optional placeholder="." hint="@L["Naming.Field.Space.Hint"]" autocomplete="off" />
+                        <md-field name="InvalidReplacement" label="@L["Naming.Field.Invalid"]" value="@Model.InvalidReplacement" maxlength="5" mono optional placeholder="_" hint="@L["Naming.Field.Invalid.Hint"]" autocomplete="off" />
+                    </div>
+                    <md-field name="Note" kind="textarea" label="@L["Naming.Field.Note"]" value="@Model.Note" rows="3" maxlength="1000" optional />
+                </div>
+            </div>
+
+            <div class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("eye")@L["Naming.Preview"]</h2></div>
+                <div class="mat-card__body">
+                    @if (Model.Example is { } example)
+                    {
+                        <dl class="mat-kv">
+                            <dt>@L["Naming.Preview.Folder"]</dt>
+                            <dd class="mat-mono md-admin-example">@(example.Folder.Length == 0 ? L["Naming.Preview.NoFolder"].Value : example.Folder + "/")</dd>
+                            <dt>@L["Naming.Preview.File"]</dt>
+                            <dd class="mat-mono md-admin-example">@(example.File is null ? L["Naming.Preview.KeepName"].Value : example.File + ".ext")</dd>
+                        </dl>
+                    }
+                    else
+                    {
+                        <p class="md-muted">@L["Naming.Preview.Wrong"]</p>
+                    }
+                    @if (Model.UsedBy > 0)
+                    {
+                        <p class="mat-hint">@L["Naming.UsedByText", Model.UsedBy]</p>
+                    }
+                </div>
+            </div>
+
+            <md-buttons save="@L[Model.IsNew ? "Naming.Create" : "Common.Save"]" back="/Admin/Naming" delete-handler="@(Model.IsNew ? null : "Delete")" delete-label="@L["Naming.Delete"]"
+                        delete-confirm="@L["Naming.DeleteConfirm", Model.Title]">
+                <button type="submit" class="mat-btn mat-btn--secondary" formaction="@Model.HandlerUrl("Preview")" formnovalidate>@Ui.Icon("eye")<span>@L["Naming.Preview.Show"]</span></button>
+            </md-buttons>
+        </form>
+    </div>
+    <div class="mat-col-12 mat-col-lg-5">
+        <div class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("help-circle")@L["Naming.Tokens"]</h2></div>
+            <div class="mat-card__body">
+                <p class="md-muted">@L["Naming.Tokens.Text"]</p>
+                <dl class="mat-kv md-admin-tokens">
+                    @foreach (var (token, example) in NamingEngine.Tokens)
+                    {
+                        <dt class="mat-mono">{@token}</dt>
+                        <dd>@example</dd>
+                    }
+                </dl>
+                <p class="mat-hint">@L["Naming.Tokens.Formats"]</p>
+            </div>
+        </div>
+    </div>
+</div>

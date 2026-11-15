@@ -1,0 +1,26 @@
+/* ==========================================================================
+   MatDown: what the administration pages add to the toolkit (indexers, servers, categories, naming, profiles, formats, downloader). Prefix md-admin-.
+   No literal colours: everything comes from the tokens of MatUi.
+   ========================================================================== */
+
+/* a name with a second line under it (the address of an indexer, the retention of a server) */
+.md-admin-cell { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.md-admin-cell small { font-size: var(--mat-fs-xs); overflow-wrap: anywhere; }
+
+/* the target of a category: an icon and the storage with its folder */
+.md-admin-target { display: inline-flex; align-items: center; gap: var(--mat-space-2); min-width: 0; }
+.md-admin-target .mat-icon { flex: none; width: 18px; height: 18px; color: var(--mat-text-muted); }
+.md-admin-target span { overflow-wrap: anywhere; }
+
+/* templates, patterns and examples: long words that must break */
+.md-admin-example { max-width: 48ch; overflow-wrap: anywhere; font-size: var(--mat-fs-xs); }
+
+/* host and port side by side, the port narrow */
+.md-admin-server { grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); }
+@media (max-width: 700px) { .md-admin-server { grid-template-columns: minmax(0, 1fr); } }
+
+/* the points of a custom format in a profile */
+.md-admin-score { width: 7rem; text-align: end; }
+
+/* the help of the naming tokens: the token in its own column */
+.md-admin-tokens dt { white-space: nowrap; }

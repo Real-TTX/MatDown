@@ -1,0 +1,68 @@
+@page "/Admin/Naming"
+@model MatDown.Pages.Admin.Naming.IndexModel
+@using MatDown.Pages.Admin
+@{
+    ViewData["Title"] = L["Naming.Title"].Value;
+    ViewData["PageSub"] = L["Naming.Sub"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Naming.Title"].Value, null) };
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+<div class="mat-list">
+    <partial name="_Toolbar" model="Model.Toolbar" />
+
+    @if (Model.Items.Count == 0)
+    {
+        var first = Model.Toolbar.Total == 0;
+        <partial name="_Empty" model="@(new EmptyStateModel("type", L[first ? "Naming.Empty" : "Naming.NoMatch"].Value, L[first ? "Naming.EmptyText" : "Lists.ChangeTools"].Value, first, "/Admin/Naming/Edit", L["Naming.New"].Value, Model.Toolbar.UrlReset()))" />
+    }
+    else
+    {
+        <md-table caption="@L["Naming.Title"]">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Common.Name"]</th>
+                    <th scope="col">@L["Categories.Col.Media"]</th>
+                    <th scope="col" class="mat-hide-sm">@L["Naming.Col.Example"]</th>
+                    <th scope="col" class="mat-num mat-hide-md">@L["Naming.Col.UsedBy"]</th>
+                    <th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var n in Model.Items)
+                {
+                    <tr>
+                        <td data-label="@L["Common.Name"]">
+                            <div class="md-admin-cell">
+                                <a href="/Admin/Naming/Edit?id=@n.Id">@n.Name</a>
+                                <small class="md-muted mat-mono">@string.Join(" / ", new[] { n.FolderTemplate, n.FileTemplate }.Where(t => !string.IsNullOrEmpty(t)))</small>
+                            </div>
+                        </td>
+                        <td data-label="@L["Categories.Col.Media"]">@AdminChoices.Media(n.MediaType)</td>
+                        <td data-label="@L["Naming.Col.Example"]" class="mat-mono mat-hide-sm md-admin-example">@NamingExample(n.PreviewFolder, n.PreviewFile)</td>
+                        <td data-label="@L["Naming.Col.UsedBy"]" class="mat-num mat-mono mat-hide-md">@n.UsedBy</td>
+                        <td class="mat-table__cell-actions">
+                            <div class="mat-table__actions">
+                                <a class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm" href="/Admin/Naming/Edit?id=@n.Id" aria-label="@L["Common.EditNamed", n.Name]" data-tip="@L["Common.Edit"]">@Ui.Icon("edit")</a>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </md-table>
+    }
+
+    <partial name="_Pager" model="Model.Pager" />
+
+    <div class="mat-actions">
+        <a class="mat-btn mat-btn--primary" href="/Admin/Naming/Edit">@Ui.Icon("plus")<span>@L["Naming.New"]</span></a>
+    </div>
+</div>
+
+@functions {
+    /// <summary>The example path: folder and file (the file keeps its extension, written as .ext).</summary>
+    private static string NamingExample(string folder, string? file)
+        => string.Join('/', new[] { folder, file is null ? "…" : file + ".ext" }.Where(p => !string.IsNullOrEmpty(p)));
+}

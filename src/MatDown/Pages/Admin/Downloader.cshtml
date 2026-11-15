@@ -1,0 +1,123 @@
+@page "/Admin/Downloader"
+@model MatDown.Pages.Admin.DownloaderModel
+@using MatDown.Services.Admin
+@{
+    ViewData["Title"] = L["Downloader.Title"].Value;
+    ViewData["PageSub"] = L["Downloader.Sub"].Value;
+    ViewData["Width"] = "narrow";
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Admin.Title"].Value, null), (L["Downloader.Title"].Value, null) };
+    var section = Model.Section;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+}
+
+@* the areas of the settings (UI rule: several areas are tabs), each a form of its own that saves only its values *@
+<md-tabs label="@L["Downloader.Tabs"]">
+    <md-tab href="/Admin/Downloader?tab=queue" active="@(section == DownloaderSection.Queue)">@L["Downloader.Tab.Queue"]</md-tab>
+    <md-tab href="/Admin/Downloader?tab=usenet" active="@(section == DownloaderSection.Usenet)">@L["Downloader.Tab.Usenet"]</md-tab>
+    <md-tab href="/Admin/Downloader?tab=videos" active="@(section == DownloaderSection.Videos)">@L["Downloader.Tab.Videos"]</md-tab>
+    <md-tab href="/Admin/Downloader?tab=library" active="@(section == DownloaderSection.Library)">@L["Downloader.Tab.Library"]</md-tab>
+    <md-tab href="/Admin/Downloader?tab=anna" active="@(section == DownloaderSection.Anna)">@L["Downloader.Tab.Anna"]</md-tab>
+</md-tabs>
+
+<form class="mat-form" method="post" asp-page="/Admin/Downloader" asp-route-tab="@Model.Tab" novalidate>
+    <partial name="_FormSummary" model="ViewData.ModelState" />
+
+    @switch (section)
+    {
+        case DownloaderSection.Queue:
+            <div class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("download")@L["Downloader.Queue"]</h2></div>
+                <div class="mat-card__body mat-form">
+                    <md-field name="MaxParallelDownloads" kind="number" label="@L["Downloader.Field.Parallel"]" value="@Model.MaxParallelDownloads" min="1" max="20" required inputmode="numeric" hint="@L["Downloader.Field.Parallel.Hint"]" />
+                    <div class="mat-form__grid">
+                        <md-field name="Retries" kind="number" label="@L["Downloader.Field.Retries"]" value="@Model.Retries" min="0" max="10" inputmode="numeric" hint="@L["Downloader.Field.Retries.Hint"]" />
+                        <md-field name="RetryFailedMinutes" kind="number" label="@L["Downloader.Field.RetryFailed"]" value="@Model.RetryFailedMinutes" min="0" max="10080" inputmode="numeric" hint="@L["Downloader.Field.RetryFailed.Hint"]" />
+                    </div>
+                    <md-field name="HistoryDays" kind="number" label="@L["Downloader.Field.History"]" value="@Model.HistoryDays" min="0" max="3650" inputmode="numeric" hint="@L["Downloader.Field.History.Hint"]" />
+                </div>
+            </div>
+            <div class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("activity")@L["Downloader.Speed"]</h2></div>
+                <div class="mat-card__body mat-form">
+                    <md-field name="SpeedLimitKbps" kind="number" label="@L["Downloader.Field.Speed"]" value="@Model.SpeedLimitKbps" min="0" max="10000000" inputmode="numeric" hint="@L["Downloader.Field.Speed.Hint"]" />
+                    <md-field name="ScheduledSpeedLimitKbps" kind="number" label="@L["Downloader.Field.Scheduled"]" value="@Model.ScheduledSpeedLimitKbps" min="0" max="10000000" inputmode="numeric" hint="@L["Downloader.Field.Scheduled.Hint"]" />
+                    <div class="mat-form__grid">
+                        <md-field name="ScheduledFrom" kind="time" label="@L["Downloader.Field.From"]" value="@Model.ScheduledFrom" optional />
+                        <md-field name="ScheduledTo" kind="time" label="@L["Downloader.Field.To"]" value="@Model.ScheduledTo" optional />
+                    </div>
+                    <md-field name="TimeZone" kind="select" label="@L["Downloader.Field.TimeZone"]" value="@Model.TimeZone" options="Model.Zones" picker="search" hint="@L["Downloader.Field.TimeZone.Hint"]" />
+                </div>
+            </div>
+            break;
+
+        case DownloaderSection.Usenet:
+            <div class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("globe")@L["Downloader.Tab.Usenet"]</h2></div>
+                <div class="mat-card__body mat-form">
+                    <md-field name="AbortMissingPercent" kind="number" label="@L["Downloader.Field.AbortMissing"]" value="@Model.AbortMissingPercent" min="0" max="100" inputmode="numeric" hint="@L["Downloader.Field.AbortMissing.Hint"]" />
+                    <p class="mat-hint">@L["Downloader.Usenet.Servers"] <a href="/Admin/Servers">@L["Servers.Title"]</a> · <a href="/Admin/Categories">@L["Categories.Title"]</a></p>
+                </div>
+            </div>
+            break;
+
+        case DownloaderSection.Videos:
+            <div class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("tv")@L["Downloader.Tab.Videos"]</h2></div>
+                <div class="mat-card__body mat-form">
+                    <md-field name="YtDlpFormat" label="@L["Downloader.Field.Format"]" value="@Model.YtDlpFormat" maxlength="300" mono optional placeholder="bv*+ba/b" hint="@L["Downloader.Field.Format.Hint"]" autocomplete="off" />
+                    <md-field name="YtDlpMergeFormat" kind="select" label="@L["Downloader.Field.Merge"]" value="@Model.YtDlpMergeFormat" options="Model.MergeFormats" hint="@L["Downloader.Field.Merge.Hint"]" />
+                    <md-field name="YtDlpSubtitles" label="@L["Downloader.Field.Subtitles"]" value="@Model.YtDlpSubtitles" maxlength="100" mono optional placeholder="de,en" hint="@L["Downloader.Field.Subtitles.Hint"]" autocomplete="off" />
+                    <md-field name="Cookies" kind="textarea" label="@L["Downloader.Field.Cookies"]" rows="4" mono optional maxlength="100000" placeholder="# Netscape HTTP Cookie File"
+                              hint="@(Model.HasCookies ? L["Downloader.Field.Cookies.Stored"].Value : L["Downloader.Field.Cookies.Hint"].Value)" />
+                    @if (Model.HasCookies)
+                    {
+                        <md-field name="ClearCookies" kind="check" label="@L["Downloader.Field.ClearCookies"]" value="@Model.ClearCookies.ToString()" />
+                    }
+                </div>
+            </div>
+            break;
+
+        case DownloaderSection.Library:
+            <div class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("book")@L["Downloader.Tab.Library"]</h2></div>
+                <div class="mat-card__body mat-form">
+                    <md-field name="AutomaticSearchHours" kind="number" label="@L["Downloader.Field.AutoSearch"]" value="@Model.AutomaticSearchHours" min="0" max="720" inputmode="numeric" hint="@L["Downloader.Field.AutoSearch.Hint"]" />
+                    <md-field name="AutomaticMinScore" kind="number" label="@L["Downloader.Field.AutoMinScore"]" value="@Model.AutomaticMinScore" min="-100000" max="100000" inputmode="numeric" hint="@L["Downloader.Field.AutoMinScore.Hint"]" />
+                    <md-field name="SubscriptionCheckHours" kind="number" label="@L["Downloader.Field.Subscriptions"]" value="@Model.SubscriptionCheckHours" min="0" max="720" inputmode="numeric" hint="@L["Downloader.Field.Subscriptions.Hint"]" />
+                </div>
+            </div>
+            break;
+
+        case DownloaderSection.Anna:
+            <div class="mat-card">
+                <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("book")@L["Downloader.Tab.Anna"]</h2></div>
+                <div class="mat-card__body mat-form">
+                    <md-field name="AnnasArchiveDomain" label="@L["Downloader.Field.AnnaDomain"]" value="@Model.AnnasArchiveDomain" maxlength="200" required mono placeholder="annas-archive.org" autocomplete="off"
+                              msg-required="@L["Downloader.Error.Domain"]" hint="@L["Downloader.Field.AnnaDomain.Hint"]" />
+                    <p class="mat-hint">@L["Downloader.Anna.Key"] <a href="/Admin/Indexers">@L["Indexers.Title"]</a></p>
+                </div>
+            </div>
+            break;
+    }
+
+    <md-buttons save="@L["Common.Save"]" back="/Admin/System" back-label="@L["Downloader.BackToSystem"]" />
+</form>
+
+@if (section == DownloaderSection.Videos)
+{
+    <div class="mat-card md-mt">
+        <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("terminal")yt-dlp</h2></div>
+        <div class="mat-card__body">
+            <dl class="mat-kv">
+                <dt>@L["Downloader.YtDlp.Version"]</dt>
+                <dd class="mat-mono">@(Model.YtDlpVersion ?? L["Downloader.YtDlp.Missing"].Value)</dd>
+            </dl>
+            <p class="mat-hint">@L["Downloader.YtDlp.Hint"]</p>
+            <form method="post" asp-page-handler="UpdateYtDlp" asp-route-tab="videos">
+                <button type="submit" class="mat-btn mat-btn--secondary">@Ui.Icon("refresh")<span>@L["Downloader.YtDlp.Update"]</span></button>
+            </form>
+        </div>
+    </div>
+}
