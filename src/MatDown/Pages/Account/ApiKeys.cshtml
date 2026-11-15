@@ -1,0 +1,85 @@
+@page "/Account/ApiKeys"
+@model MatDown.Pages.Account.ApiKeysModel
+@{
+    ViewData["Title"] = L["ApiKeys.Title"].Value;
+    ViewData["PageSub"] = L["ApiKeys.Sub"].Value;
+    ViewData["Crumbs"] = new List<(string, string?)> { (L["Settings.Title"].Value, "/Account"), (L["ApiKeys.Title"].Value, null) };
+}
+
+@if (Model.NewKey is not null)
+{
+    <div class="mat-alert mat-alert--success md-mb" role="status">
+        @Ui.Icon("key")
+        <div>
+            <strong>@L["ApiKeys.Once"]</strong>
+            <div class="md-copyrow">
+                <input class="mat-input mat-mono" id="api-key" type="text" readonly value="@Model.NewKey" aria-label="@L["ApiKeys.Key"]" />
+                <button type="button" class="mat-btn mat-btn--secondary" data-copy="#api-key">@Ui.Icon("copy")<span>@L["Common.Copy"]</span></button>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="mat-cols">
+    <div class="mat-col-12 mat-col-lg-7">
+        <div class="mat-list">
+            @if (Model.Items.Count == 0)
+            {
+                <partial name="_Empty" model="@(new EmptyStateModel("key", L["ApiKeys.Empty"].Value, L["ApiKeys.EmptyText"].Value, true))" />
+            }
+            else
+            {
+                <md-table caption="@L["ApiKeys.Title"]">
+                    <thead><tr><th scope="col">@L["Common.Name"]</th><th scope="col" class="mat-hide-sm">@L["ApiKeys.Starts"]</th><th scope="col">@L["ApiKeys.Access"]</th><th scope="col">@L["ApiKeys.LastUsed"]</th><th scope="col"><span class="mat-sr-only">@L["Common.Actions"]</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var k in Model.Items)
+                        {
+                            <tr>
+                                <td data-label="@L["Common.Name"]">@k.Name<small class="md-muted md-block-line">@Dates.Stamp(k.CreateDate, Model.Zone)@if (k.ExpiresDate is { } exp) { <span> · @L["ApiKeys.Until", Dates.Stamp(exp, Model.Zone)]</span> }</small></td>
+                                <td data-label="@L["ApiKeys.Starts"]" class="mat-mono mat-hide-sm">@(k.Prefix)…</td>
+                                <td data-label="@L["ApiKeys.Access"]"><span class="mat-pill @(k.CanWrite ? "mat-pill--warning" : "mat-pill--info")">@(k.CanWrite ? L["ApiKeys.Full"] : L["ApiKeys.ReadOnly"])</span></td>
+                                <td data-label="@L["ApiKeys.LastUsed"]" class="mat-mono">@(k.LastUsedDate is null ? L["Common.Never"].Value : Dates.Stamp(k.LastUsedDate, Model.Zone))</td>
+                                <td class="mat-table__cell-actions">
+                                    <div class="mat-table__actions">
+                                        <form method="post" asp-page-handler="Delete" asp-route-id="@k.Id">
+                                            <button type="submit" class="mat-btn mat-btn--ghost mat-btn--icon mat-btn--sm md-danger" aria-label="@L["ApiKeys.RevokeNamed", k.Name]" data-tip="@L["ApiKeys.Revoke"]"
+                                                    data-confirm="@L["ApiKeys.RevokeConfirm", k.Name]" data-confirm-ok="@L["ApiKeys.Revoke"]">@Ui.Icon("trash")</button>
+                                        </form>
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </md-table>
+            }
+
+            <form class="mat-form md-mt" method="post" novalidate>
+                <partial name="_FormSummary" model="ViewData.ModelState" />
+                <md-field name="Name" label="@L["ApiKeys.NewName"]" value="@Model.Name" maxlength="80" required placeholder="@L["ApiKeys.NewName.Placeholder"]" msg-required="@L["Common.NameRequired"]" />
+                <div class="mat-field">
+                    <label class="mat-check"><input type="checkbox" name="CanWrite" value="true" checked="@Model.CanWrite" /><span>@L["ApiKeys.CanWrite"]</span></label>
+                    <p class="mat-hint">@L["ApiKeys.CanWrite.Hint"]</p>
+                </div>
+                <md-field name="Days" type="number" label="@L["ApiKeys.Days"]" value="@Model.Days?.ToString()" min="1" max="3650" hint="@L["ApiKeys.Days.Hint"]" />
+                <div class="mat-btn-row mat-btn-row--plain">
+                    <button type="submit" class="mat-btn mat-btn--primary">@Ui.Icon("plus")<span>@L["ApiKeys.Create"]</span></button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div class="mat-col-12 mat-col-lg-5">
+        <div class="mat-card">
+            <div class="mat-card__head"><h2 class="mat-card__title">@Ui.Icon("plug")@L["ApiKeys.Connect"]</h2></div>
+            <div class="mat-card__body">
+                <dl class="mat-kv">
+                    <dt>@L["ApiKeys.Mcp"]</dt><dd class="mat-mono">@Model.BaseAddress/mcp</dd>
+                    <dt>@L["ApiKeys.Sabnzbd"]</dt><dd class="mat-mono">@Model.BaseAddress/sabnzbd/api</dd>
+                    <dt>@L["ApiKeys.Rest"]</dt><dd class="mat-mono">@Model.BaseAddress/api/v1</dd>
+                </dl>
+                <p class="md-muted">@L["ApiKeys.Connect.Mcp"]</p>
+                <pre class="mat-code"><code>claude mcp add --transport http matdown @Model.BaseAddress/mcp --header "Authorization: Bearer md_…"</code></pre>
+                <p class="md-muted">@L["ApiKeys.Connect.Sabnzbd"]</p>
+            </div>
+        </div>
+    </div>
+</div>

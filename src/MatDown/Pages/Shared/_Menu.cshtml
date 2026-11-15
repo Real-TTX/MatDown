@@ -1,0 +1,121 @@
+@model (MenuModel Menu, string Area)
+@inject CurrentUser Me
+@*
+    The menus (SHELL-01 .. SHELL-19): one panel per menu of the switcher at the foot (SHELL-15), the one of the page shown.
+    - main:     Add (the main action), overview, queue, history, search, the library (all, wanted, subscriptions), the storages, the state of the queue
+    - settings: profile, password, API keys, my data
+    - admin:    indexers, Usenet servers, categories, naming, quality profiles, custom formats, storages, downloader, users, connections, activity, system
+    A page names what it shows: ViewData["NavKey"] ("overview", "queue", "history", "search", "library", "wanted", "subscriptions", "location-3").
+*@
+@{
+    var m = Model.Menu;
+    var path = Context.Request.Path.Value ?? "/";
+    var key = ViewData["NavKey"] as string;
+
+    bool Under(string prefix) => path.Equals(prefix, StringComparison.OrdinalIgnoreCase) || path.StartsWith(prefix + "/", StringComparison.OrdinalIgnoreCase);
+    string Cls(bool active) => "mat-nav__item" + (active ? " is-active" : string.Empty);
+    string Cur(bool active) => active ? "page" : null!;
+    string Badge(int n) => n > 99 ? "99+" : n.ToString(System.Globalization.CultureInfo.InvariantCulture);
+}
+<nav class="mat-nav__scroll" aria-label="@L["Shell.Area.Main"]" data-nav-panel="main" hidden="@(Model.Area != "main")">
+    <ul class="mat-nav__list">
+        <li><a class="mat-nav__item mat-nav__item--primary@(key == "add" ? " is-active" : "")" href="/Downloads/Add" aria-current="@Cur(key == "add")">@Ui.Icon("plus")<span>@L["Downloads.Add"]</span></a></li>
+        <li><a class="@Cls(key == "overview")" href="/Dashboard" aria-current="@Cur(key == "overview")">@Ui.Icon("dashboard")<span>@L["Dashboard.Title"]</span></a></li>
+        <li>
+            <a class="@Cls(key == "queue")" href="/Downloads" aria-current="@Cur(key == "queue")">@Ui.Icon("download")<span>@L["Queue.Title"]</span>
+                @if (m.Queue > 0)
+                {
+                    <span class="mat-nav__badge" data-menu-queue>@Badge(m.Queue)</span>
+                }
+            </a>
+        </li>
+        <li>
+            <a class="@Cls(key == "history")" href="/Downloads/History" aria-current="@Cur(key == "history")">@Ui.Icon("history")<span>@L["History.Title"]</span>
+                @if (m.Failed > 0)
+                {
+                    <span class="mat-nav__badge mat-nav__badge--error" role="img" aria-label="@L["History.FailedToday", m.Failed]" title="@L["History.FailedToday", m.Failed]">@Badge(m.Failed)</span>
+                }
+            </a>
+        </li>
+        <li><a class="@Cls(key == "search")" href="/Search" aria-current="@Cur(key == "search")">@Ui.Icon("search")<span>@L["Search.Title"]</span></a></li>
+
+        <li class="mat-nav__group" role="presentation">@L["Library.Title"]</li>
+        <li><a class="@Cls(key == "library")" href="/Library" aria-current="@Cur(key == "library")">@Ui.Icon("book")<span>@L["Library.All"]</span></a></li>
+        <li>
+            <a class="@Cls(key == "wanted")" href="/Library?status=Wanted" aria-current="@Cur(key == "wanted")">@Ui.Icon("star")<span>@L["Library.Wanted"]</span>
+                @if (m.Wanted > 0)
+                {
+                    <span class="mat-nav__badge mat-nav__badge--plain">@Badge(m.Wanted)</span>
+                }
+            </a>
+        </li>
+        <li><a class="@Cls(key == "subscriptions")" href="/Library?kind=subscriptions" aria-current="@Cur(key == "subscriptions")">@Ui.Icon("tv")<span>@L["Library.Subscriptions"]</span></a></li>
+
+        @if (m.Locations.Count > 0)
+        {
+            <li class="mat-nav__group" role="presentation">@L["Locations.Title"]</li>
+            @* the reachability of the last check (MatDown.Services.Locations.LocationMonitor): a green dot for a server that answers, a red cross for one that does not *@
+            var reach = Context.RequestServices.GetRequiredService<MatDown.Services.Locations.LocationConnections>();
+            @foreach (var l in m.Locations)
+            {
+                var on = key == "location-" + l.Id;
+                var status = reach.StatusOf(l.Id);
+                <li>
+                    <a class="@Cls(on)" href="/locations/@l.Id" aria-current="@Cur(on)">@Ui.Icon(l.Kind == LocationKind.Local ? "server" : "network")<span>@l.Name</span>
+                        @if (status is { Reachable: false })
+                        {
+                            <span class="mat-nav__badge mat-nav__badge--error" role="img" aria-label="@L["Locations.Unreachable"]" title="@status.Message">✕</span>
+                        }
+                        else if (status is { Reachable: true } && l.Kind != LocationKind.Local)
+                        {
+                            <span class="mat-nav__badge mat-nav__badge--dot mat-nav__badge--ok" role="img" aria-label="@L["Locations.Reachable"]" title="@L["Locations.Reachable"]"></span>
+                        }
+                    </a>
+                </li>
+            }
+        }
+    </ul>
+
+    @* the state of the queue: the speed of the moment and the limit (queue.js keeps it current) *@
+    <div class="md-speed" data-speed-box data-paused="@(m.QueuePaused ? "true" : "false")">
+        <span class="md-speed__icon">@Ui.Icon(m.QueuePaused ? "pause" : "download")</span>
+        <span class="md-speed__text">
+            <strong data-speed-now>@(m.QueuePaused ? L["Queue.Paused"] : L["Queue.Idle"])</strong>
+            <small data-speed-limit>@(m.SpeedLimitKbps > 0 ? L["Queue.LimitShort", Ui.Speed(m.SpeedLimitKbps * 1024L)] : L["Queue.NoLimit"])</small>
+        </span>
+    </div>
+</nav>
+
+<nav class="mat-nav__scroll" aria-label="@L["Settings.Title"]" data-nav-panel="settings" hidden="@(Model.Area != "settings")">
+    <ul class="mat-nav__list">
+        <li><a class="@Cls(path.Equals("/Account", StringComparison.OrdinalIgnoreCase))" href="/Account" aria-current="@Cur(path.Equals("/Account", StringComparison.OrdinalIgnoreCase))">@Ui.Icon("user")<span>@L["Settings.Profile"]</span></a></li>
+        <li><a class="@Cls(Under("/Account/Password"))" href="/Account/Password" aria-current="@Cur(Under("/Account/Password"))">@Ui.Icon("lock")<span>@L["Password.Title"]</span></a></li>
+        <li><a class="@Cls(Under("/Account/ApiKeys"))" href="/Account/ApiKeys" aria-current="@Cur(Under("/Account/ApiKeys"))">@Ui.Icon("key")<span>@L["ApiKeys.Title"]</span></a></li>
+        <li><a class="@Cls(Under("/Account/Data"))" href="/Account/Data" aria-current="@Cur(Under("/Account/Data"))">@Ui.Icon("database")<span>@L["Data.Title"]</span></a></li>
+    </ul>
+</nav>
+
+@if (Me.IsAdmin)
+{
+    <nav class="mat-nav__scroll" aria-label="@L["Admin.Title"]" data-nav-panel="admin" hidden="@(Model.Area != "admin")">
+        <ul class="mat-nav__list">
+            <li class="mat-nav__group" role="presentation">@L["Admin.Group.Sources"]</li>
+            <li><a class="@Cls(Under("/Admin/Indexers"))" href="/Admin/Indexers" aria-current="@Cur(Under("/Admin/Indexers"))">@Ui.Icon("search")<span>@L["Indexers.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/Servers"))" href="/Admin/Servers" aria-current="@Cur(Under("/Admin/Servers"))">@Ui.Icon("globe")<span>@L["Servers.Title"]</span></a></li>
+
+            <li class="mat-nav__group" role="presentation">@L["Admin.Group.Processing"]</li>
+            <li><a class="@Cls(Under("/Admin/Categories"))" href="/Admin/Categories" aria-current="@Cur(Under("/Admin/Categories"))">@Ui.Icon("tag")<span>@L["Categories.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/Naming"))" href="/Admin/Naming" aria-current="@Cur(Under("/Admin/Naming"))">@Ui.Icon("type")<span>@L["Naming.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/Profiles"))" href="/Admin/Profiles" aria-current="@Cur(Under("/Admin/Profiles"))">@Ui.Icon("sliders")<span>@L["Profiles.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/Formats"))" href="/Admin/Formats" aria-current="@Cur(Under("/Admin/Formats"))">@Ui.Icon("filter")<span>@L["Formats.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/Locations"))" href="/Admin/Locations" aria-current="@Cur(Under("/Admin/Locations"))">@Ui.Icon("server")<span>@L["Locations.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/Downloader"))" href="/Admin/Downloader" aria-current="@Cur(Under("/Admin/Downloader"))">@Ui.Icon("download")<span>@L["Downloader.Title"]</span></a></li>
+
+            <li class="mat-nav__group" role="presentation">@L["Admin.Group.Installation"]</li>
+            <li><a class="@Cls(Under("/Admin/Users"))" href="/Admin/Users" aria-current="@Cur(Under("/Admin/Users"))">@Ui.Icon("user-circle")<span>@L["Users.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/Connections"))" href="/Admin/Connections" aria-current="@Cur(Under("/Admin/Connections"))">@Ui.Icon("plug")<span>@L["Connections.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/Activity"))" href="/Admin/Activity" aria-current="@Cur(Under("/Admin/Activity"))">@Ui.Icon("activity")<span>@L["Activity.Title"]</span></a></li>
+            <li><a class="@Cls(Under("/Admin/System"))" href="/Admin/System" aria-current="@Cur(Under("/Admin/System"))">@Ui.Icon("settings")<span>@L["System.Title"]</span></a></li>
+        </ul>
+    </nav>
+}

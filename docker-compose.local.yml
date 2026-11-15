@@ -1,0 +1,73 @@
+# MatDown - Local (builds the image from this folder) with pgAdmin
+#   ./scripts/redeploy.ps1              (rebuilds and starts the stack: the way to test every change)
+#   docker compose -f docker-compose.local.yml up -d --build
+#   App:      http://localhost:7671
+#   pgAdmin:  http://localhost:7672   (no sign-in; database password: matdown)
+#   Postgres: localhost:7673          (for "dotnet run" outside Docker, see appsettings.Development.json)
+name: matdown-local
+
+services:
+  web:
+    build: .
+    image: matdown:local
+    restart: unless-stopped
+    ports:
+      - "7671:7671"
+    volumes:
+      - web-data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    ports:
+      - "7673:5432"
+    environment:
+      POSTGRES_DB: matdown
+      POSTGRES_USER: matdown
+      POSTGRES_PASSWORD: matdown
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matdown -d matdown"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    restart: unless-stopped
+    ports:
+      - "7672:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@matdown.example.com
+      PGADMIN_DEFAULT_PASSWORD: matdown
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    configs:
+      - source: servers
+        target: /pgadmin4/servers.json
+    volumes:
+      - pgadmin-data:/var/lib/pgadmin
+    depends_on:
+      - db
+
+configs:
+  servers:
+    content: |
+      {"Servers": {"1": {"Name": "MatDown (local)", "Group": "Servers", "Host": "db", "Port": 5432, "MaintenanceDB": "matdown", "Username": "matdown", "SSLMode": "prefer"}}}
+
+volumes:
+  web-data:
+  db-data:
+  pgadmin-data:
+
+# A fixed subnet: on a machine with many stacks Docker runs out of address pools otherwise
+# ("all predefined address pools have been fully subnetted").
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 10.253.76.0/24

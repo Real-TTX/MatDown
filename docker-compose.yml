@@ -1,0 +1,36 @@
+# MatDown - Release (branch main, image :latest)
+#   docker compose up -d        ->  http://localhost:7671
+# The first account that registers is the administrator. Storages (a NAS) are added in Administration -> Storages: a share over SMB, SFTP, FTP or
+# WebDAV, or a folder of the host mounted below /storage (e.g. "- /mnt/nas/media:/storage/media" under volumes of web).
+name: matdown
+
+services:
+  web:
+    image: ghcr.io/real-ttx/matdown:latest
+    restart: unless-stopped
+    ports:
+      - "7671:7671"
+    volumes:
+      - web-data:/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: matdown
+      POSTGRES_USER: matdown
+      POSTGRES_PASSWORD: matdown
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U matdown -d matdown"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  web-data:
+  db-data:
