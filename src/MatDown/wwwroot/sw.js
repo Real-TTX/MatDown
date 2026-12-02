@@ -4,7 +4,7 @@
      kept, so without a network their last state is still shown (read-only in effect: every change needs the network). Other pages without a network: the
      offline page (offline.html) with a button to try again.
    - The live state, the APIs, the MCP server, file content and every change (PUT, POST, DELETE) are never touched. */
-const VERSION = 'matdown-v1';
+const VERSION = 'matdown-v2';
 const PAGES = 'md-pages';
 const SHELL = [
   '/offline.html', '/js/offline.js', '/matui/matui.css', '/matui/matui.js', '/css/app.css', '/favicon.svg', '/img/icon-192.png', '/img/icon-512.png',

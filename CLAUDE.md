@@ -13,7 +13,7 @@ API keys. Part of the Mat family on **MatPlatform 2.4** (MatIdentity sign-in, Ma
 the launcher MatDown and the widgets queue/library, and offers the platform actions pauseQueue, resumeQueue, cleanUp, checkLocations.
 
 Stack: ASP.NET Core on **.NET 10**, C#, **Razor Pages**, EF Core + **PostgreSQL**, the **MatUi** toolkit of the sister project MatDesign (`wwwroot/matui`, release
-0.12.0, copied: never edit by hand), plain JavaScript ES modules without a build step, `ModelContextProtocol.AspNetCore` for MCP. Tools in the image (Ubuntu 24.04):
+0.13.0, copied: never edit by hand), plain JavaScript ES modules without a build step, `ModelContextProtocol.AspNetCore` for MCP. Tools in the image (Ubuntu 24.04):
 `par2`, `unrar`, `7z` (or `7zz`), `ffmpeg`, `yt-dlp` (standalone build; a newer one in `/data/tools`). Docker-first. Web port **7671** (pgAdmin 7672, local Postgres
 7673). UI languages: English and German (catalog in `Resources/Texts/*.json`). Accent: olive green `#4d7c0f` (white text 5:1; dark accent text `#a8d65e`) – not
 yet registered in MatDesign's `matui.apps.css` (it is set in `wwwroot/css/app.css`).
@@ -99,7 +99,7 @@ queue as a whole (pause, speed limit) and the administration. Checked in the bus
 
 **UI (MatDesign rules)**: CRUD = list page (toolbar above, table, pager under it, actions left below) + separate edit page (Save, Back, space, Delete); entities with
 areas use tabs (a download, a library item, a profile, the downloader settings). Icons via `Ui.Icon`. Every `td` has `data-label`. The version at the foot of the
-menu links to `/About`.
+menu links to `/About`. The look is `airy` (`data-look` on `<html>` in every layout, MatDesign rule COLOR-12).
 
 **Code**: Microsoft C# guidelines, file-scoped namespaces, `.editorconfig`. The business layer is static classes taking the `AppDbContext` and the actor. No database
 queries in page models or views beyond calling the business layer. English identifiers and comments, UI texts only in the catalog.
