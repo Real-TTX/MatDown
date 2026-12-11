@@ -1,6 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="MatDown">
-  <rect width="32" height="32" rx="7" fill="#4D7C0F"/>
-  <rect x="14.25" y="4.5" width="3.5" height="9.5" rx="1.75" fill="#fff"/>
-  <path d="M10 12.5h12L16 19z" fill="#fff" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M6 17v5.5a3.5 3.5 0 0 0 3.5 3.5h13a3.5 3.5 0 0 0 3.5-3.5V17" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- MatDown: ein Pfeil nach unten in eine Ablage, darin Buchrücken (Bibliothek). Icon system (Matthix.Apps proposals/icon-system): main colour #4D7C0F. -->
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0.55" y2="1">
+      <stop offset="0" stop-color="#83A444"/>
+      <stop offset="1" stop-color="#3F6902"/>
+    </linearGradient>
+    <linearGradient id="paper" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#EAF4E3"/>
+    </linearGradient>
+    <filter id="lift" x="-25%" y="-25%" width="150%" height="160%">
+      <feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#152801" flood-opacity="0.4"/>
+    </filter>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="52" fill="url(#tile)"/>
+  <path d="M128 46V102M104 80L128 104L152 80" fill="none" stroke="#FFFFFF" stroke-opacity="0.72" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M50 120H82Q90 120 92 128L94 136Q96 144 104 144H152Q160 144 162 136L164 128Q166 120 174 120H206V184Q206 206 184 206H72Q50 206 50 184Z" fill="url(#paper)" filter="url(#lift)"/>
+  <rect x="82" y="160" width="12" height="28" rx="5" fill="#355903"/>
+  <rect x="102" y="166" width="12" height="22" rx="5" fill="#355903" fill-opacity="0.72"/>
+  <rect x="122" y="160" width="12" height="28" rx="5" fill="#355903" fill-opacity="0.4"/>
+  <rect x="146" y="162" width="12" height="28" rx="5" fill="#355903" fill-opacity="0.72" transform="rotate(14 152 176)"/>
 </svg>
