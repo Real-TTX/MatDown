@@ -1,10 +1,10 @@
-// MatPlatform 2.4.0 – a copy from MatDesign, do not edit here
+// MatPlatform 2.6.0 – a copy from MatDesign, do not edit here
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace MatPlatform;
 
-/// <summary>One side of a binding: the id of the app (<c>matdown</c>), its name, its public address and its address on the shared network.</summary>
+/// <summary>One side of a binding: the id of the app (<c>matdrive</c>), its name, its public address and its address on the shared network.</summary>
 public sealed record MatBindingParty(string Id, string Name, string? Url = null, string? InternalUrl = null)
 {
     /// <summary>Every public address of the app, <see cref="Url"/> first (a route under the domain and this host with its port): what <c>identity.oidc</c> registers.</summary>

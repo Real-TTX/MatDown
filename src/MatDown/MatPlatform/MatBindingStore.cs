@@ -1,4 +1,4 @@
-// MatPlatform 2.4.0 – a copy from MatDesign, do not edit here
+// MatPlatform 2.6.0 – a copy from MatDesign, do not edit here
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -11,7 +11,7 @@ public sealed class MatProvidedBinding
 {
     public string Capability { get; set; } = string.Empty;
 
-    /// <summary>The id of the consumer (<c>matdown</c>).</summary>
+    /// <summary>The id of the consumer (<c>matdrive</c>).</summary>
     public string Consumer { get; set; } = string.Empty;
 
     public string Name { get; set; } = string.Empty;

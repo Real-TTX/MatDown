@@ -1,4 +1,4 @@
-// MatPlatform 2.4.0 – a copy from MatDesign, do not edit here
+// MatPlatform 2.6.0 – a copy from MatDesign, do not edit here
 using Microsoft.Extensions.Configuration;
 
 namespace MatPlatform;
@@ -18,7 +18,7 @@ public sealed class MatPlatformSettings
     /// <summary>The public address of the app, set by a broker (Mattiverse): the app shows its own setting of the address as fixed while it is set.</summary>
     public const string PublicUrlVariable = "MAT_PUBLIC_URL";
 
-    /// <summary>Where the other apps reach this app on the shared Docker network (<c>http://mattiverse-matdown-web:4810</c>), set by a broker.</summary>
+    /// <summary>Where the other apps reach this app on the shared Docker network (<c>http://mattiverse-matdrive-web:4810</c>), set by a broker.</summary>
     public const string AppInternalUrlVariable = "MAT_INTERNAL_URL";
 
     /// <summary>The id of the app in the platform (and the default client id in MatIdentity).</summary>

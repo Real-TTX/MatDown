@@ -1,4 +1,4 @@
-// MatPlatform 2.4.0 – a copy from MatDesign, do not edit here
+// MatPlatform 2.6.0 – a copy from MatDesign, do not edit here
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
@@ -287,7 +287,7 @@ public sealed class MatConnectionsTagHelper(MatConnections connections, MatPlatf
                     OpenForm(offer.Capability);
                     var id = $"mc-{_form}-name";
                     _html.Append("<div class=\"mat-field\"><label class=\"mat-label\" for=\"").Append(id).Append("\">").Append(E(T("App von Hand verbinden", "Connect an app by hand"))).Append("</label>")
-                        .Append("<input class=\"mat-input\" id=\"").Append(id).Append("\" name=\"name\" type=\"text\" maxlength=\"120\" autocomplete=\"off\" required placeholder=\"MatDown\" />")
+                        .Append("<input class=\"mat-input\" id=\"").Append(id).Append("\" name=\"name\" type=\"text\" maxlength=\"120\" autocomplete=\"off\" required placeholder=\"MatDrive\" />")
                         .Append("<p class=\"mat-hint\">").Append(E(T("Der Name der App, die verbunden wird. Ihre Werte werden einmal gezeigt.", "The name of the app to connect. Its values are shown once."))).Append("</p></div>")
                         .Append("<div class=\"mat-btn-row\"><button type=\"submit\" class=\"mat-btn mat-btn--primary\" name=\"do\" value=\"connect\">").Append(E(T("Verbinden", "Connect"))).Append("</button></div></form>");
                 }
