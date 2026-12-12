@@ -27,7 +27,7 @@ yet registered in MatDesign's `matui.apps.css` (it is set in `wwwroot/css/app.cs
   checks every key of the code (areas in its `KeyRegex`) and of the scripts (`t('Queue.X')` → `Js.Queue.X`) in English and German.
 - **Run / test the app: always rebuild the container** (`./scripts/redeploy.ps1`, `-Clean` for empty volumes). CSS, JS and cshtml are baked into the image.
 - **Test account (always):** `admin@example.com` / `Start12345` – the first account of a fresh stack (it becomes the administrator).
-- **Real tests are end to end in a browser** (Playwright with the installed Edge, `channel: 'msedge'`; see the `screenshots` skill): add an http file and a short
+- **Real tests are end to end in a browser** (Playwright's own headless shell via `__launchTarget()`; see the `screenshots` skill): add an http file and a short
   YouTube video, watch the queue, the history, the search, the library; the SABnzbd API with curl (`mode=version|queue|history|addurl`), MCP with a JSON-RPC
   `initialize` / `tools/list` to `/mcp` (Accept: application/json, text/event-stream). Usenet needs a real news server (or the fake one of the tests).
 - **Migrations:** `dotnet ef migrations add <Name> -p src/MatDown -o Data/Migrations` (local tool in `dotnet-tools.json`; a design-time factory exists). Applied at start-up.
