@@ -565,13 +565,22 @@ public static partial class LocationService
         return PathGuard.Combine(folder, $"{stem} ({Guid.NewGuid().ToString("N")[..6]}){ext}");
     }
 
-    /// <summary>Writes into a temporary name next to the target and renames it when the bytes are complete; a broken write leaves nothing behind.</summary>
+    /// <summary>
+    /// Writes into a temporary name next to the target and renames it when the bytes are complete (as many as <paramref name="length"/> says, when it is known); a broken
+    /// write leaves nothing behind, and what was at the target stays.
+    /// </summary>
     internal static async Task SafeWriteAsync(ILocationProvider provider, string path, Stream content, long? length, bool overwrite, CancellationToken ct)
     {
         var temp = PathGuard.Combine(PathGuard.Parent(path) ?? string.Empty, $".{Guid.NewGuid():N}.matdown-part");
+        var counted = new CountedStream(content);
         try
         {
-            await provider.WriteAsync(temp, content, length, overwrite: false, ct);
+            await provider.WriteAsync(temp, counted, length, overwrite: false, ct);
+            if (counted.Count < length)
+            {
+                throw new LocationException(LocationError.Remote, $"The file ended after {counted.Count} of {length} bytes.");
+            }
+
             await provider.MoveAsync(temp, path, overwrite, ct);
         }
         catch

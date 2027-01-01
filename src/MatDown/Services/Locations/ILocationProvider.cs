@@ -111,8 +111,23 @@ public interface ILocationProvider
     /// <summary>A copy made by the server itself (a local folder, WebDAV COPY); false when the protocol has none and the bytes must go through MatDown.</summary>
     Task<bool> TryCopyAsync(string from, string to, CancellationToken ct) => Task.FromResult(false);
 
-    /// <summary>Deletes a file, or a folder with everything in it (for good).</summary>
+    /// <summary>Deletes a file, or a folder with everything in it (for good). A link goes itself, never what it points to.</summary>
     Task DeleteAsync(string path, CancellationToken ct);
+
+    /// <summary>
+    /// Deletes a folder only when nothing is in it; false when something is. Where the protocol can, the server decides that in the same step: between looking and
+    /// deleting another file could arrive.
+    /// </summary>
+    async Task<bool> DeleteEmptyFolderAsync(string path, CancellationToken ct)
+    {
+        if ((await ListAsync(path, ct)).Count > 0)
+        {
+            return false;
+        }
+
+        await DeleteAsync(path, ct);
+        return true;
+    }
 
     Task<LocationSpace?> SpaceAsync(CancellationToken ct);
 

@@ -132,26 +132,126 @@ public sealed class SftpProvider(LocationSettings settings, ConnectionPool<SftpC
             throw new LocationException(LocationError.InvalidPath);
         }
 
-        if (!await c.ExistsAsync(source, ct))
-        {
-            throw new LocationException(LocationError.NotFound);
-        }
-
+        var entry = await FindAsync(c, PathGuard.Check(from), ct) ?? throw new LocationException(LocationError.NotFound);
         var caseOnly = string.Equals(source, target, StringComparison.OrdinalIgnoreCase) && source != target;
         if (!caseOnly && await c.ExistsAsync(target, ct))
         {
             var existing = await c.GetAsync(target, ct);
-            if (!overwrite || existing.IsDirectory)
+            if (!overwrite || existing.IsDirectory || entry.IsDirectory)
             {
                 throw new LocationException(LocationError.Conflict);
             }
 
-            await c.DeleteFileAsync(target, ct);
+            Replace(c, entry, existing.FullName);
+            return;
         }
 
         await EnsureParentAsync(c, targetPath, ct);
-        await c.RenameFileAsync(source, target, ct);
+        entry.MoveTo(target);
     }, ct);
+
+    /// <summary>
+    /// A file takes the place of another one: in one step where the server can (posix-rename@openssh.com). Else the old file steps aside and comes back when the new
+    /// one does not get its place; it is never deleted first.
+    /// </summary>
+    private static void Replace(SftpClient c, ISftpFile entry, string target)
+    {
+        try
+        {
+            c.RenameFile(entry.FullName, target, isPosix: true);
+            return;
+        }
+        catch (NotSupportedException)
+        {
+            // the server does not know it
+        }
+
+        var aside = $"{target[..(target.LastIndexOf('/') + 1)]}.{Guid.NewGuid():N}.matdown-old";
+        c.RenameFile(target, aside);
+        try
+        {
+            entry.MoveTo(target);
+        }
+        catch
+        {
+            if (!c.Exists(target))
+            {
+                c.RenameFile(aside, target);
+            }
+
+            throw;
+        }
+
+        c.DeleteFile(aside);
+    }
+
+    public Task<bool> DeleteEmptyFolderAsync(string path, CancellationToken ct) => Run(async c =>
+    {
+        var normalized = PathGuard.Check(path);
+        if (normalized.Length == 0)
+        {
+            throw new LocationException(LocationError.InvalidPath);
+        }
+
+        var entry = await FindAsync(c, normalized, ct) ?? throw new LocationException(LocationError.NotFound);
+        try
+        {
+            entry.Delete();
+            return true;
+        }
+        catch (SshException) when (entry.IsDirectory)
+        {
+            await foreach (var child in c.ListDirectoryAsync(entry.FullName, ct))
+            {
+                if (child.Name is not ("." or ".."))
+                {
+                    return false;
+                }
+            }
+
+            throw;
+        }
+    }, ct);
+
+    /// <summary>
+    /// The entry itself: asked for a path, SSH.NET answers for a link with what it points to, and its calls by path (delete, rename) hit that too. Only a path that leads
+    /// to its own place is no link; else the list of the folder tells. Null when there is none.
+    /// </summary>
+    private async Task<ISftpFile?> FindAsync(SftpClient c, string normalized, CancellationToken ct)
+    {
+        var name = PathGuard.NameOf(normalized);
+        var folder = Remote(c, PathGuard.Parent(normalized) ?? string.Empty);
+        try
+        {
+            // saves the list of a folder with thousands of files
+            var direct = await c.GetAsync(Remote(c, normalized), ct);
+            if (direct.FullName == $"{(await c.GetAsync(folder, ct)).FullName.TrimEnd('/')}/{name}")
+            {
+                return direct;
+            }
+        }
+        catch (SftpPathNotFoundException)
+        {
+            // nothing there, or a link that leads nowhere
+        }
+
+        try
+        {
+            await foreach (var file in c.ListDirectoryAsync(folder, ct))
+            {
+                if (file.Name == name)
+                {
+                    return file;
+                }
+            }
+        }
+        catch (SftpPathNotFoundException)
+        {
+            // not even the folder
+        }
+
+        return null;
+    }
 
     public Task DeleteAsync(string path, CancellationToken ct) => Run(async c =>
     {
@@ -161,9 +261,7 @@ public sealed class SftpProvider(LocationSettings settings, ConnectionPool<SftpC
             throw new LocationException(LocationError.InvalidPath);
         }
 
-        var remote = Remote(c, normalized);
-        var file = await c.GetAsync(remote, ct);
-        await RemoveAsync(c, file, ct);
+        await RemoveAsync(c, await FindAsync(c, normalized, ct) ?? throw new LocationException(LocationError.NotFound), ct);
     }, ct);
 
     public Task<LocationSpace?> SpaceAsync(CancellationToken ct) => Run(async c =>
@@ -360,9 +458,10 @@ public sealed class SftpProvider(LocationSettings settings, ConnectionPool<SftpC
 
     private static async Task RemoveAsync(SftpClient c, ISftpFile file, CancellationToken ct)
     {
-        if (!file.IsDirectory || file.IsSymbolicLink)
+        // Delete of the entry itself: the calls by path follow a link. Some servers describe in a list what a link points to; then its path leads elsewhere.
+        if (!file.IsDirectory || file.IsSymbolicLink || (await c.GetAsync(file.FullName, ct)).FullName != file.FullName)
         {
-            await c.DeleteFileAsync(file.FullName, ct);
+            file.Delete();
             return;
         }
 
@@ -380,7 +479,7 @@ public sealed class SftpProvider(LocationSettings settings, ConnectionPool<SftpC
             await RemoveAsync(c, child, ct);
         }
 
-        await c.DeleteDirectoryAsync(file.FullName, ct);
+        file.Delete();
     }
 
     private static LocationEntry ToEntry(ISftpFile file, string path)

@@ -200,7 +200,7 @@ public sealed class WebDavProvider : ILocationProvider
 
         var entry = await GetAsync(normalized, ct) ?? throw new LocationException(LocationError.NotFound);
         using var response = await SendAsync(HttpMethod.Delete, Resolve(normalized, entry.IsFolder), null, null, ct);
-        EnsureSuccess(response);
+        await EnsureWholeAsync(response, ct);
     }
 
     /// <summary>The quota of RFC 4331 (Nextcloud and others tell it; Apache does not).</summary>
@@ -238,7 +238,7 @@ public sealed class WebDavProvider : ILocationProvider
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromMinutes(10));
         using var response = await Call(() => _http.SendAsync(request, timeout.Token), ct);
-        EnsureSuccess(response);
+        await EnsureWholeAsync(response, ct);
     }
 
     /// <summary>A call with a timeout for the answer (not for reading a body afterwards); redirects are followed with the authorization kept.</summary>
@@ -301,6 +301,22 @@ public sealed class WebDavProvider : ILocationProvider
         catch (HttpRequestException ex)
         {
             throw new LocationException(LocationError.Unreachable, ex.InnerException?.Message ?? ex.Message, ex);
+        }
+    }
+
+    /// <summary>After DELETE, MOVE and COPY: a 207 is no success by itself, it lists what did not work (RFC 4918, 9.6.1).</summary>
+    private static async Task EnsureWholeAsync(HttpResponseMessage response, CancellationToken ct)
+    {
+        EnsureSuccess(response);
+        if (response.StatusCode != HttpStatusCode.MultiStatus)
+        {
+            return;
+        }
+
+        var refusal = (await ReadXmlAsync(response, ct)).Descendants(Dav + "status").Select(s => s.Value.Trim()).FirstOrDefault(s => s.Split(' ') is [_, ['4' or '5', ..], ..]);
+        if (refusal is not null)
+        {
+            throw new LocationException(LocationError.Remote, refusal);
         }
     }
 

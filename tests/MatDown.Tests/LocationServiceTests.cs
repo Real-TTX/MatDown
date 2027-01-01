@@ -263,6 +263,50 @@ public sealed class LocationServiceTests
         Assert.Contains(await t.Db.Activities.AsNoTracking().Select(a => a.Detail).ToListAsync(), d => d == "delete");
     }
 
+    [DbFact]
+    public async Task What_cannot_be_moved_stays_and_the_person_is_told()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        using var bed = new Bed();
+        var admin = await t.AddUserAsync("Ada", UserRole.Admin);
+        var files = await bed.CreateAsync(t.Db, admin.Id, bed.Local("Files", bed.Files));
+        await LocationAdmin.AddPersonAsync(t.Db, admin.Id, files, "ada@example.com", AccessRole.Editor);
+        var inside = Directory.CreateDirectory(Path.Combine(bed.Files, "trip", "inside")).FullName;
+        File.WriteAllText(Path.Combine(bed.Files, "trip", "a.txt"), "a");
+        var other = await bed.CreateAsync(t.Db, admin.Id, bed.Local("Inside", inside));
+        await LocationAdmin.AddPersonAsync(t.Db, admin.Id, other, "ada@example.com", AccessRole.Editor);
+
+        // the second location lies in the folder that is moved into it: the folder has to stay, the file arrives
+        var moved = await LocationService.TransferAsync(t.Db, bed.Connections, admin.Id, files, ["/trip"], other, "/", move: true);
+        Assert.False(moved.Ok);
+        Assert.NotEmpty(moved.Error!);
+        Assert.Equal("a", File.ReadAllText(Path.Combine(inside, "trip", "a.txt")));
+        Assert.False(File.Exists(Path.Combine(bed.Files, "trip", "a.txt")));
+    }
+
+    [DbFact]
+    public async Task Two_files_of_the_same_name_in_a_zip_both_arrive()
+    {
+        await using var t = await TestDatabase.CreateAsync();
+        using var bed = new Bed();
+        var admin = await t.AddUserAsync("Ada", UserRole.Admin);
+        var files = await bed.CreateAsync(t.Db, admin.Id, bed.Local("Files", bed.Files));
+        await LocationAdmin.AddPersonAsync(t.Db, admin.Id, files, "ada@example.com", AccessRole.Editor);
+        using (var zip = System.IO.Compression.ZipFile.Open(Path.Combine(bed.Files, "mail.zip"), System.IO.Compression.ZipArchiveMode.Create))
+        {
+            foreach (var text in new[] { "first", "second" })
+            {
+                using var writer = new StreamWriter(zip.CreateEntry("scan.txt").Open());
+                writer.Write(text);
+            }
+        }
+
+        var folder = await LocationService.UnzipAsync(t.Db, bed.Connections, admin.Id, files, "/mail.zip");
+        Assert.True(folder.Ok);
+        var texts = Directory.GetFiles(Path.Combine(bed.Files, folder.Value!.TrimStart('/'))).Select(File.ReadAllText);
+        Assert.Equal(["first", "second"], texts.Order());
+    }
+
     private static Task<LocationWrite> Upload(AppDbContext db, Bed bed, long userId, long id, string path, string text = "x", LocationConflict conflict = LocationConflict.Ask)
     {
         var bytes = Encoding.UTF8.GetBytes(text);

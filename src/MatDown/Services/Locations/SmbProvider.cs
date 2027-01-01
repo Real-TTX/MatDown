@@ -10,7 +10,7 @@ namespace MatDown.Services.Locations;
 /// <summary>A signed-in SMB connection with one share attached (pooled per server, account and share).</summary>
 public sealed class SmbSession : IDisposable
 {
-    public required PortClient Client { get; init; }
+    public required ISMBClient Client { get; init; }
 
     public ISMBFileStore? Store { get; init; }
 
@@ -134,7 +134,7 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
         using var lease = Rent(normalized);
         var store = lease.Client.Store!;
         var remote = Resolve(normalized);
-        object handle;
+        object? handle;
         try
         {
             if (Exists(lease.Client, remote, out var folder) && (folder || !overwrite))
@@ -176,6 +176,11 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
                     done += written;
                 }
             }
+
+            // a full disk some servers report only here
+            var open = handle;
+            handle = null;
+            Check(store.CloseFile(open));
         }
         catch (Exception ex) when (ex is not (LocationException or OperationCanceledException))
         {
@@ -184,7 +189,10 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
         }
         finally
         {
-            CloseQuietly(store, handle);
+            if (handle is not null)
+            {
+                CloseQuietly(store, handle);
+            }
         }
     }
 
@@ -366,8 +374,16 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
         return new SmbSession { Client = client, Store = store };
     }
 
-    private PortClient Login()
+    /// <summary>For tests: a server in memory instead of a connection.</summary>
+    internal Func<ISMBClient>? Server { get; init; }
+
+    private ISMBClient Login()
     {
+        if (Server is not null)
+        {
+            return Server();
+        }
+
         if (string.IsNullOrWhiteSpace(settings.Host))
         {
             throw new LocationException(LocationError.Unreachable);
@@ -607,6 +623,19 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
         }
     }
 
+    public Task<bool> DeleteEmptyFolderAsync(string path, CancellationToken ct) => Task.Run(() =>
+    {
+        var normalized = PathGuard.Check(path);
+        if (normalized.Length == 0)
+        {
+            throw new LocationException(LocationError.InvalidPath);
+        }
+
+        RequireInsideShare(normalized);
+        using var lease = Rent(normalized);
+        return Run(lease, s => TryRemoveItself(s, Resolve(normalized), folder: true));
+    }, ct);
+
     private void Remove(SmbSession s, string normalized, CancellationToken ct)
     {
         var remote = Resolve(normalized);
@@ -615,23 +644,42 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
             throw new LocationException(LocationError.NotFound);
         }
 
-        if (folder)
+        // first the entry itself: a junction goes then, and nothing behind it is touched. Only a folder that holds something refuses.
+        if (TryRemoveItself(s, remote, folder))
         {
-            // SMB deletes only empty folders: first what is inside
-            foreach (var child in List(s, normalized, ct))
-            {
-                ct.ThrowIfCancellationRequested();
-                Remove(s, child.Path, ct);
-            }
+            return;
         }
 
+        foreach (var child in List(s, normalized, ct))
+        {
+            ct.ThrowIfCancellationRequested();
+            Remove(s, child.Path, ct);
+        }
+
+        if (!TryRemoveItself(s, remote, folder: true))
+        {
+            Check(NTStatus.STATUS_DIRECTORY_NOT_EMPTY);
+        }
+    }
+
+    /// <summary>Deletes the file, the empty folder or the link (never what it points to); false for a folder that holds something.</summary>
+    private static bool TryRemoveItself(SmbSession s, string remote, bool folder)
+    {
         var store = s.Store!;
         var status = store.CreateFile(out var handle, out _, remote, AccessMask.DELETE | AccessMask.SYNCHRONIZE, FileAttributes.Normal, ShareAccess.Read | ShareAccess.Write | ShareAccess.Delete,
-            CreateDisposition.FILE_OPEN, (folder ? CreateOptions.FILE_DIRECTORY_FILE : CreateOptions.FILE_NON_DIRECTORY_FILE) | CreateOptions.FILE_SYNCHRONOUS_IO_ALERT, null);
+            CreateDisposition.FILE_OPEN,
+            (folder ? CreateOptions.FILE_DIRECTORY_FILE : CreateOptions.FILE_NON_DIRECTORY_FILE) | CreateOptions.FILE_OPEN_REPARSE_POINT | CreateOptions.FILE_SYNCHRONOUS_IO_ALERT, null);
         Check(status);
         try
         {
-            Check(store.SetFileInformation(handle, new FileDispositionInformation { DeletePending = true }));
+            status = store.SetFileInformation(handle, new FileDispositionInformation { DeletePending = true });
+            if (folder && status == NTStatus.STATUS_DIRECTORY_NOT_EMPTY)
+            {
+                return false;
+            }
+
+            Check(status);
+            return true;
         }
         finally
         {
@@ -752,15 +800,11 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
                 throw new IOException(ex.Message, ex);
             }
 
-            if (status == NTStatus.STATUS_END_OF_FILE || data is null || data.Length == 0)
-            {
-                return 0;
-            }
-
-            if (status != NTStatus.STATUS_SUCCESS)
+            // before the end nothing is no end: half a file would pass for the whole one
+            if (status != NTStatus.STATUS_SUCCESS || data is null || data.Length == 0)
             {
                 lease.Broken = true;
-                throw new IOException(status.ToString());
+                throw new IOException($"The file ended after {_position} of {length} bytes ({status}).");
             }
 
             data.AsSpan().CopyTo(buffer);

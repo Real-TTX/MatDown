@@ -205,6 +205,28 @@ public sealed class LocalProvider : ILocationProvider
         return true;
     }
 
+    public Task<bool> DeleteEmptyFolderAsync(string path, CancellationToken ct)
+    {
+        if (PathGuard.Normalize(path).Length == 0)
+        {
+            throw new LocationException(LocationError.InvalidPath);
+        }
+
+        var full = Resolve(path);
+        return Task.FromResult(Guard(() =>
+        {
+            try
+            {
+                Directory.Delete(full);
+                return true;
+            }
+            catch (IOException) when (Directory.Exists(full) && Directory.EnumerateFileSystemEntries(full).Any())
+            {
+                return false;
+            }
+        }));
+    }
+
     public Task DeleteAsync(string path, CancellationToken ct)
     {
         if (PathGuard.Normalize(path).Length == 0)

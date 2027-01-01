@@ -17,7 +17,8 @@ public static partial class LocationService
 
     /// <summary>
     /// Moves or copies entries into a folder of the same or of another location. Inside one location a move is a rename on the server (an SMB server without a fixed
-    /// share copies between shares); between locations the bytes are streamed through MatDown and, for a move, the source is deleted when everything arrived.
+    /// share copies between shares); between locations the bytes are streamed through MatDown and, for a move, the source is deleted when everything arrived –
+    /// exactly what was copied: what changed or was added meanwhile stays there, and the person is told.
     /// A name that is taken in the target gets a number ("name (2).ext"). Copying needs Viewer on the source, moving Editor; the target needs Editor.
     /// </summary>
     public static async Task<Outcome<int>> TransferAsync(AppDbContext db, LocationConnections connections, long userId, long sourceId, IReadOnlyList<string> paths, long targetId,
@@ -40,6 +41,7 @@ public static partial class LocationService
             }
 
             var count = 0;
+            var kept = false;
             foreach (var path in Distinct(paths))
             {
                 ct.ThrowIfCancellationRequested();
@@ -70,11 +72,7 @@ public static partial class LocationService
                 }
                 else
                 {
-                    await CopyTreeAsync(source.Provider, entry, target.Provider, destination, ct);
-                    if (move)
-                    {
-                        await source.Provider.DeleteAsync(path, ct);
-                    }
+                    kept |= !await CarryAsync(source.Provider, entry, target.Provider, destination, move, ct);
                 }
 
                 var where = (same ? string.Empty : target.Location.Name) + PathGuard.Display(destination);
@@ -82,17 +80,109 @@ public static partial class LocationService
                 count++;
             }
 
-            return count;
+            return kept ? throw new LocationException(LocationError.Worded, Text.T("Locations.Error.SourceKept")) : count;
         });
     }
 
+    /// <summary>
+    /// Copies an entry to another provider and, for a move, deletes at the source what was copied; false when something of it stays there. What is to be copied is settled
+    /// before the first byte: the target may lie inside the source (another location on the same disk).
+    /// </summary>
+    internal static async Task<bool> CarryAsync(ILocationProvider from, LocationEntry entry, ILocationProvider to, string destination, bool move, CancellationToken ct)
+    {
+        var tree = await ReadTreeAsync(from, move ? await ItselfAsync(from, entry, ct) : entry, ct);
+        await CopyAsync(from, tree, to, destination, ct);
+        return !move || await RemoveTakenAsync(from, tree, await ListByNameAsync(from, PathGuard.Parent(entry.Path) ?? string.Empty, ct), ct);
+    }
+
+    /// <summary>An entry with what is in it, as it was before the first byte was copied (links to folders are not followed).</summary>
+    private sealed record Tree(LocationEntry Entry, IReadOnlyList<Tree> Children);
+
     /// <summary>Copies a file or a folder with everything in it from one provider to another (links are not followed).</summary>
     internal static async Task CopyTreeAsync(ILocationProvider from, LocationEntry entry, ILocationProvider to, string destination, CancellationToken ct)
+        => await CopyAsync(from, await ReadTreeAsync(from, entry, ct), to, destination, ct);
+
+    private static async Task<Tree> ReadTreeAsync(ILocationProvider from, LocationEntry entry, CancellationToken ct)
     {
+        var children = new List<Tree>();
+        if (entry.IsFolder)
+        {
+            foreach (var child in await from.ListAsync(entry.Path, ct))
+            {
+                ct.ThrowIfCancellationRequested();
+                // of a link a list often does not tell what it points to: only the one to a file that is there is copied (as that file)
+                if (!child.IsLink || (!child.IsFolder && await from.GetAsync(child.Path, ct) is { IsFolder: false }))
+                {
+                    children.Add(await ReadTreeAsync(from, child, ct));
+                }
+            }
+        }
+
+        return new Tree(entry, children);
+    }
+
+    /// <summary>For a path many servers describe what a link points to; that it is one only the list of its folder tells.</summary>
+    private static async Task<LocationEntry> ItselfAsync(ILocationProvider from, LocationEntry entry, CancellationToken ct)
+        => (await from.ListAsync(PathGuard.Parent(entry.Path) ?? string.Empty, ct)).FirstOrDefault(e => e.Name == entry.Name) is { } listed
+            ? listed with { IsFolder = entry.IsFolder }
+            : entry;
+
+    /// <summary>
+    /// Deletes at the source exactly what was copied: the files that are still as they were, then the folders, from the inside out and only when they are empty. False when
+    /// something stays, because it changed, was added, is a link that was not copied or cannot be deleted.
+    /// </summary>
+    private static async Task<bool> RemoveTakenAsync(ILocationProvider from, Tree tree, ILookup<string, LocationEntry> siblings, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        var entry = tree.Entry;
+        if (siblings[entry.Name].FirstOrDefault() is not { } now)
+        {
+            return true; // somebody else deleted it
+        }
+
+        try
+        {
+            if (entry.IsFolder && !entry.IsLink)
+            {
+                var inside = await ListByNameAsync(from, entry.Path, ct);
+                var gone = true;
+                foreach (var child in tree.Children)
+                {
+                    gone &= await RemoveTakenAsync(from, child, inside, ct);
+                }
+
+                return await from.DeleteEmptyFolderAsync(entry.Path, ct) && gone;
+            }
+
+            // a link goes itself, what it points to stays
+            if (now.IsLink != entry.IsLink || (!entry.IsLink && (now.IsFolder || now.Size != entry.Size || now.Modified != entry.Modified)))
+            {
+                return false;
+            }
+
+            await from.DeleteAsync(entry.Path, ct);
+            return true;
+        }
+        catch (LocationException ex) when (ex.Code is not (LocationError.Unreachable or LocationError.Timeout))
+        {
+            // this one stays (somebody has it open, no right); that says nothing about the others
+            return false;
+        }
+    }
+
+    private static async Task<ILookup<string, LocationEntry>> ListByNameAsync(ILocationProvider from, string path, CancellationToken ct)
+        => (await from.ListAsync(path, ct)).ToLookup(e => e.Name);
+
+    private static async Task CopyAsync(ILocationProvider from, Tree tree, ILocationProvider to, string destination, CancellationToken ct)
+    {
+        var entry = tree.Entry;
+        ct.ThrowIfCancellationRequested();
         if (!entry.IsFolder)
         {
             await using var input = await from.OpenReadAsync(entry.Path, 0, ct);
-            await SafeWriteAsync(to, destination, input, entry.Size, overwrite: false, ct);
+
+            // the size of a link is that of its text on some servers
+            await SafeWriteAsync(to, destination, input, entry.IsLink ? null : entry.Size, overwrite: false, ct);
             return;
         }
 
@@ -105,16 +195,10 @@ public static partial class LocationService
             // the folder is there: the content goes into it
         }
 
-        foreach (var child in await from.ListAsync(entry.Path, ct))
+        foreach (var child in tree.Children)
         {
-            ct.ThrowIfCancellationRequested();
-            if (child.IsLink && child.IsFolder)
-            {
-                continue;
-            }
-
-            var target = child.IsFolder ? PathGuard.Combine(destination, child.Name) : await FreeNameAsync(to, destination, child.Name, ct);
-            await CopyTreeAsync(from, child, to, target, ct);
+            var target = child.Entry.IsFolder ? PathGuard.Combine(destination, child.Entry.Name) : await FreeNameAsync(to, destination, child.Entry.Name, ct);
+            await CopyAsync(from, child, to, target, ct);
         }
     }
 
@@ -254,6 +338,7 @@ public static partial class LocationService
 
                     var folder = await FreeNameAsync(context.Provider, PathGuard.Parent(normalized) ?? string.Empty, Path.GetFileNameWithoutExtension(entry.Name), ct);
                     await context.Provider.CreateFolderAsync(folder, ct);
+                    var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
                     foreach (var item in archive.Entries)
                     {
                         ct.ThrowIfCancellationRequested();
@@ -280,8 +365,14 @@ public static partial class LocationService
                             continue;
                         }
 
+                        // two entries of the same name (or that differ only in what was cleaned): the second gets a number, it never replaces the first
+                        if (!written.Add(target))
+                        {
+                            target = await FreeNameAsync(context.Provider, PathGuard.Parent(target) ?? string.Empty, PathGuard.NameOf(target), ct);
+                        }
+
                         await using var input = await item.OpenAsync(ct);
-                        await SafeWriteAsync(context.Provider, target, input, item.Length, overwrite: true, ct);
+                        await SafeWriteAsync(context.Provider, target, input, item.Length, overwrite: false, ct);
                     }
 
                     await LogAsync(db, userId, context, "unzip", normalized, "→ " + PathGuard.Display(folder), ct);
