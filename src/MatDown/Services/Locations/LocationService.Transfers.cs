@@ -111,7 +111,10 @@ public static partial class LocationService
             {
                 ct.ThrowIfCancellationRequested();
                 // of a link a list often does not tell what it points to: only the one to a file that is there is copied (as that file)
-                if (!child.IsLink || (!child.IsFolder && await from.GetAsync(child.Path, ct) is { IsFolder: false }))
+                var whole = child.IsLink
+                    ? !child.IsFolder && await from.GetAsync(child.Path, ct) is { IsFolder: false }
+                    : !child.IsFolder || !await from.IsHiddenLinkAsync(child.Path, alone: false, ct);
+                if (whole)
                 {
                     children.Add(await ReadTreeAsync(from, child, ct));
                 }
@@ -124,7 +127,7 @@ public static partial class LocationService
     /// <summary>For a path many servers describe what a link points to; that it is one only the list of its folder tells.</summary>
     private static async Task<LocationEntry> ItselfAsync(ILocationProvider from, LocationEntry entry, CancellationToken ct)
         => (await from.ListAsync(PathGuard.Parent(entry.Path) ?? string.Empty, ct)).FirstOrDefault(e => e.Name == entry.Name) is { } listed
-            ? listed with { IsFolder = entry.IsFolder }
+            ? listed with { IsFolder = entry.IsFolder, IsLink = listed.IsLink || (entry.IsFolder && await from.IsHiddenLinkAsync(entry.Path, alone: true, ct)) }
             : entry;
 
     /// <summary>

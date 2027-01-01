@@ -129,6 +129,12 @@ public interface ILocationProvider
         return true;
     }
 
+    /// <summary>
+    /// Whether a folder lies somewhere else although its entry does not say so: Samba follows the links on its disk without a word. With <paramref name="alone"/> also a
+    /// folder that another name next to it leads to as well counts: one of the two is a link, which one nobody can tell.
+    /// </summary>
+    Task<bool> IsHiddenLinkAsync(string path, bool alone, CancellationToken ct) => Task.FromResult(false);
+
     Task<LocationSpace?> SpaceAsync(CancellationToken ct);
 
     Task<LocationPermissions?> PermissionsAsync(string path, CancellationToken ct) => Task.FromResult<LocationPermissions?>(null);

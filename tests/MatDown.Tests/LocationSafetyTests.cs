@@ -234,6 +234,46 @@ public sealed class LocationSafetyTests : IAsyncLifetime
     }
 
     [Fact]
+    public async Task A_link_that_samba_follows_silently_is_not_emptied()
+    {
+        _smb.Folder("archive").File(@"archive\2026.txt", "important").Folder("project").File(@"project\plan.txt").HiddenLink(@"project\old", "archive").HiddenLink("current", "archive")
+            .Folder("trip").HiddenLink(@"trip\up", "trip");
+
+        // inside another folder, next to what it leads to (then nobody can tell the two apart), and one that leads to itself
+        foreach (var path in new[] { "project", "project/old", "current", "archive", "trip" })
+        {
+            Assert.Equal(LocationError.Worded, (await Assert.ThrowsAsync<LocationException>(() => Smb.DeleteAsync(path, None))).Code);
+        }
+
+        Assert.Equal("important", _smb.ContentOf(@"archive\2026.txt"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_full_smb_folder_is_deleted_with_and_without_numbers_of_the_server(bool hasIds)
+    {
+        _smb.HasIds = hasIds;
+        _smb.Folder("trip").Folder(@"trip\deep").File(@"trip\deep\a.txt", "a").File(@"trip\b.txt", "b").Folder("other");
+
+        await Smb.DeleteAsync("trip", None);
+        Assert.Equal(["other"], _smb.Entries.Keys);
+    }
+
+    [Theory]
+    [InlineData("project")]
+    [InlineData("current")]
+    public async Task A_move_empties_nothing_behind_a_link_that_samba_follows_silently(string path)
+    {
+        _smb.Folder("archive").File(@"archive\2026.txt", "important").Folder("project").File(@"project\plan.txt", "plan").HiddenLink(@"project\old", "archive").HiddenLink("current", "archive");
+        var to = new LocalProvider(_temp.Root, null);
+
+        Assert.False(await LocationService.CarryAsync(Smb, (await Smb.GetAsync(path, None))!, to, path, move: true, None));
+        Assert.Equal("important", _smb.ContentOf(@"archive\2026.txt"));
+        Assert.Equal([path == "project" ? "plan.txt" : "2026.txt"], Directory.GetFiles(_temp.Root, "*", SearchOption.AllDirectories).Select(Path.GetFileName));
+    }
+
+    [Fact]
     public async Task Only_an_empty_folder_is_deleted_as_an_empty_one()
     {
         _ftp.AddFolder("/full");

@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using MatDown.Data;
+using MatDown.Localization;
 using SMBLibrary;
 using SMBLibrary.Client;
 using FileAttributes = SMBLibrary.FileAttributes;
@@ -275,7 +276,7 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
         using var lease = Rent(normalized);
         Run(lease, s =>
         {
-            Remove(s, normalized, ct);
+            Remove(s, normalized, null, ct);
             return true;
         });
     }, ct);
@@ -487,7 +488,35 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
 
     // ---- operations ---------------------------------------------------------------------------------------------------------------
 
-    private List<LocationEntry> List(SmbSession s, string normalized, CancellationToken ct)
+    /// <summary>A folder with what is in it and the numbers the server gives to folders (0 = it gives none): its own, that of the one above and those of the folders in it.</summary>
+    private sealed record Folder(List<LocationEntry> Entries, ulong Id, ulong Above, List<(string Name, ulong Id)> Inside)
+    {
+        /// <summary>The one above, as the server sees it, is another one than that it was found in: then a link led here.</summary>
+        public bool IsSomewhereElse(ulong foundIn) => Above != 0 && foundIn != 0 && Above != foundIn;
+    }
+
+    public Task<bool> IsHiddenLinkAsync(string path, bool alone, CancellationToken ct) => Task.Run(() =>
+    {
+        var normalized = PathGuard.Check(path);
+        if (normalized.Length == 0 || (ServerMode && !normalized.Contains('/')))
+        {
+            return false;
+        }
+
+        using var lease = Rent(normalized);
+        return Run(lease, s => IsHiddenLink(s, normalized, Read(s, normalized, ct), alone, ct));
+    }, ct);
+
+    private bool IsHiddenLink(SmbSession s, string normalized, Folder folder, bool alone, CancellationToken ct)
+    {
+        var above = Read(s, PathGuard.Parent(normalized) ?? string.Empty, ct);
+        return folder.IsSomewhereElse(above.Id)
+            || (alone && folder.Id != 0 && above.Inside.Any(i => i.Id == folder.Id && !string.Equals(i.Name, PathGuard.NameOf(normalized), StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private List<LocationEntry> List(SmbSession s, string normalized, CancellationToken ct) => Read(s, normalized, ct).Entries;
+
+    private Folder Read(SmbSession s, string normalized, CancellationToken ct)
     {
         var store = s.Store!;
         var status = store.CreateFile(out var handle, out _, Resolve(normalized), AccessMask.GENERIC_READ | AccessMask.SYNCHRONIZE, FileAttributes.Directory,
@@ -495,28 +524,36 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
         Check(status);
         try
         {
-            status = store.QueryDirectory(out var files, handle, "*", FileInformationClass.FileDirectoryInformation);
+            status = store.QueryDirectory(out var files, handle, "*", FileInformationClass.FileIdBothDirectoryInformation);
             if (status is not (NTStatus.STATUS_SUCCESS or NTStatus.STATUS_NO_MORE_FILES))
             {
                 Check(status);
             }
 
             var entries = new List<LocationEntry>();
-            foreach (var file in (files ?? []).OfType<FileDirectoryInformation>())
+            var inside = new List<(string Name, ulong Id)>();
+            var (id, above) = (0UL, 0UL);
+            foreach (var file in (files ?? []).OfType<FileIdBothDirectoryInformation>())
             {
                 ct.ThrowIfCancellationRequested();
                 if (file.FileName is "." or "..")
                 {
+                    (id, above) = file.FileName == "." ? (file.FileId, above) : (id, file.FileId);
                     continue;
                 }
 
                 var folder = file.FileAttributes.HasFlag(FileAttributes.Directory);
+                if (folder)
+                {
+                    inside.Add((file.FileName, file.FileId));
+                }
+
                 var hidden = file.FileName.StartsWith('.') || file.FileAttributes.HasFlag(FileAttributes.Hidden);
                 entries.Add(new LocationEntry(file.FileName, PathGuard.Combine(normalized, file.FileName), folder, folder ? 0 : file.EndOfFile, file.LastWriteTime.ToUniversalTime(), hidden,
                     file.FileAttributes.HasFlag(FileAttributes.ReparsePoint)));
             }
 
-            return entries;
+            return new Folder(entries, id, above, inside);
         }
         finally
         {
@@ -636,7 +673,8 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
         return Run(lease, s => TryRemoveItself(s, Resolve(normalized), folder: true));
     }, ct);
 
-    private void Remove(SmbSession s, string normalized, CancellationToken ct)
+    /// <param name="foundIn">The number of the folder this entry was found in; null for the one a person chose.</param>
+    private void Remove(SmbSession s, string normalized, ulong? foundIn, CancellationToken ct)
     {
         var remote = Resolve(normalized);
         if (!Exists(s, remote, out var folder))
@@ -650,10 +688,17 @@ public sealed class SmbProvider(LocationSettings settings, ConnectionPool<SmbSes
             return;
         }
 
-        foreach (var child in List(s, normalized, ct))
+        // a link on the disk of a Samba server looks like a folder and is refused like a full one: what lies behind it is not to be deleted
+        var inside = Read(s, normalized, ct);
+        if (foundIn is { } parent ? inside.IsSomewhereElse(parent) : IsHiddenLink(s, normalized, inside, alone: true, ct))
+        {
+            throw new LocationException(LocationError.Worded, Text.T("Locations.Error.ServerLink", PathGuard.NameOf(normalized)));
+        }
+
+        foreach (var child in inside.Entries)
         {
             ct.ThrowIfCancellationRequested();
-            Remove(s, child.Path, ct);
+            Remove(s, child.Path, inside.Id, ct);
         }
 
         if (!TryRemoveItself(s, remote, folder: true))

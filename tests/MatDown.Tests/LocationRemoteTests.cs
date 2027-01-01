@@ -56,6 +56,41 @@ public sealed class LocationRemoteTests : IDisposable
     [RemoteFact]
     public Task WebDav() => ExerciseAsync(Settings(LocationKind.WebDav), permissions: false);
 
+    /// <summary>From one server to the next and back to the first: everything arrives, nothing stays behind, and a file replaced on the way is the new one.</summary>
+    [RemoteFact]
+    public async Task A_folder_moves_from_server_to_server()
+    {
+        var top = "carry-" + Guid.NewGuid().ToString("N")[..8];
+        var providers = new[] { Settings(LocationKind.Sftp, root: "/upload"), Settings(LocationKind.Ftp), Settings(LocationKind.Smb, share: "public"), Settings(LocationKind.WebDav), Settings(LocationKind.Sftp, root: "/upload") }
+            .Select(s => _connections.Create(s)).ToArray();
+        var large = new byte[3_000_000];
+        new Random(7).NextBytes(large);
+        var first = providers[0];
+        await first.CreateFolderAsync(top, None);
+        await first.CreateFolderAsync($"{top}/empty", None);
+        await LocationService.SafeWriteAsync(first, $"{top}/deep/large.bin", new MemoryStream(large), large.Length, overwrite: false, None);
+        for (var i = 1; i < providers.Length; i++)
+        {
+            var (from, to) = (providers[i - 1], providers[i]);
+            foreach (var text in new[] { "old", "new one" })
+            {
+                await LocationService.SafeWriteAsync(from, $"{top}/note.txt", new MemoryStream(System.Text.Encoding.UTF8.GetBytes(text)), text.Length, overwrite: true, None);
+            }
+
+            Assert.True(await LocationService.CarryAsync(from, (await from.GetAsync(top, None))!, to, top, move: true, None), $"{from.Kind} to {to.Kind}");
+            Assert.Null(i == providers.Length - 1 ? null : await from.GetAsync(top, None));
+            Assert.Equal(["deep", "empty", "note.txt"], (await to.ListAsync(top, None)).Select(e => e.Name).Order());
+            await using var stream = await to.OpenReadAsync($"{top}/deep/large.bin", 0, None);
+            using var content = new MemoryStream();
+            await stream.CopyToAsync(content);
+            Assert.True(large.AsSpan().SequenceEqual(content.ToArray()), to.Kind.ToString());
+            Assert.Equal(7, (await to.GetAsync($"{top}/note.txt", None))!.Size);
+        }
+
+        await first.DeleteAsync(top, None);
+        Assert.Null(await first.GetAsync(top, None));
+    }
+
     [RemoteFact]
     public async Task A_wrong_password_is_access_denied()
     {

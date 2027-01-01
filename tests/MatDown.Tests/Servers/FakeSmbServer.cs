@@ -63,6 +63,16 @@ internal sealed class FakeSmbServer : ISMBClient, ISMBFileStore
         return this;
     }
 
+    /// <summary>A link on the disk of a Samba server: it is followed without a word and looks like a folder.</summary>
+    public FakeSmbServer HiddenLink(string path, string target)
+    {
+        Entries[path] = new(FileAttributes.Directory, [], target);
+        return this;
+    }
+
+    /// <summary>The numbers of the folders, like the inodes of a Samba server; without them it says 0.</summary>
+    public bool HasIds { get; set; } = true;
+
     public string? ContentOf(string path) => Entries.TryGetValue(path, out var entry) ? System.Text.Encoding.UTF8.GetString(entry.Content) : null;
 
     uint ISMBClient.MaxReadSize => Block;
@@ -192,12 +202,13 @@ internal sealed class FakeSmbServer : ISMBClient, ISMBFileStore
             return status;
         }
 
-        result.Add(new FileDirectoryInformation { FileName = ".", FileAttributes = FileAttributes.Directory });
-        result.Add(new FileDirectoryInformation { FileName = "..", FileAttributes = FileAttributes.Directory });
-        result.AddRange(ChildrenOf((string)handle).Select(path => new FileDirectoryInformation
+        result.Add(new FileIdBothDirectoryInformation { FileName = ".", FileAttributes = FileAttributes.Directory, FileId = IdOf((string)handle) });
+        result.Add(new FileIdBothDirectoryInformation { FileName = "..", FileAttributes = FileAttributes.Directory, FileId = IdOf(ParentOf((string)handle)) });
+        result.AddRange(ChildrenOf((string)handle).Select(path => new FileIdBothDirectoryInformation
         {
             FileName = path[(path.LastIndexOf('\\') + 1)..],
             FileAttributes = Entries[path].Attributes,
+            FileId = IdOf(Follow(path, itself: false)),
             EndOfFile = Entries[path].Content.Length,
             LastWriteTime = DateTime.UnixEpoch
         }));
@@ -241,7 +252,7 @@ internal sealed class FakeSmbServer : ISMBClient, ISMBFileStore
             return status;
         }
 
-        if (ChildrenOf(path).Any())
+        if (ChildrenOf(path).Any() || (Entries[path] is { LeadsTo: { } target } link && !link.Attributes.HasFlag(FileAttributes.ReparsePoint) && ChildrenOf(target).Any()))
         {
             return NTStatus.STATUS_DIRECTORY_NOT_EMPTY;
         }
@@ -295,6 +306,8 @@ internal sealed class FakeSmbServer : ISMBClient, ISMBFileStore
 
         return path;
     }
+
+    private ulong IdOf(string path) => HasIds ? path.ToUpperInvariant().Aggregate(7UL, (id, c) => (id * 31) + c) : 0;
 
     private IEnumerable<string> ChildrenOf(string folder) => Entries.Keys.Where(path => ParentOf(path).Equals(folder, StringComparison.OrdinalIgnoreCase)).Order();
 

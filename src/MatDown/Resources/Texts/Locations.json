@@ -158,6 +158,7 @@
   "Locations.Error.Remote": { "en": "The server answered with an error.", "de": "Der Server hat mit einem Fehler geantwortet." },
   "Locations.Error.Exists": { "en": "“{0}” is already there.", "de": "„{0}“ gibt es hier schon." },
   "Locations.Error.TooLargeForEditor": { "en": "The file is too large for the text editor (at most 5 MB).", "de": "Die Datei ist zu groß für den Texteditor (höchstens 5 MB)." },
+  "Locations.Error.ServerLink": { "en": "“{0}” is linked with another folder on the server and can only be deleted there.", "de": "„{0}“ ist auf dem Server mit einem anderen Ordner verknüpft und lässt sich nur dort löschen." },
   "Locations.Error.SourceKept": { "en": "Everything was copied. Some of it changed meanwhile or cannot be deleted; it is still at the source.", "de": "Alles wurde kopiert. Einiges hat sich inzwischen geändert oder lässt sich nicht löschen und liegt noch an der Quelle." },
   "Locations.Error.ZipBroken": { "en": "This zip file is damaged, or it is not a zip file.", "de": "Diese Zip-Datei ist beschädigt, oder sie ist keine Zip-Datei." },
   "Locations.Error.ModeInvalid": { "en": "These permissions are not valid.", "de": "Diese Rechte sind ungültig." },

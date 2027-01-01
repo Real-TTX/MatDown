@@ -71,7 +71,7 @@ src/MatDown
                              speedlimit; ids SABnzbd_nzo_<token>), RestApi (/api/v1)
   Services/Mcp/              McpSetup (stateless streamable HTTP at /mcp, read-only keys see only ReadOnly tools, changes audited), DownloadTools, SearchTools
   Services/Locations/        the storages (from MatDrive/MatFile): providers Local/SMB/SFTP/FTP/WebDAV, PathGuard, ConnectionPool, LocationMonitor, LocationService
-                             (half a file never counts as whole, a replaced file is never deleted first, a delete hits a link itself, a move deletes only what it copied:
+                             (half a file never counts as whole, a replaced file is never deleted first, a delete hits a link itself, also one that Samba follows silently, a move deletes only what it copied:
                              LocationSafetyTests, against small servers in the process; keep the providers the same as MatDrive's)
   Services/Tools/            ProcessRunner + ToolPaths (par2, unrar, 7zz/7z, ffmpeg, yt-dlp), YtDlpUpdater
   Services/Accounts|Auth/    profiles, users, API keys (hash only, read-only or full), sessions, MatIdentity sign-in, GDPR export/erase
